@@ -1,7 +1,7 @@
 /**
  * Supported image formats for Discord CDN URLs
  */
-export type ImageFormat = "png" | "jpg" | "jpeg" | "webp" | "gif"
+export type ImageFormat = "png" | "jpg" | "jpeg" | "webp" | "gif" | "avif"
 
 /**
  * Valid image sizes for Discord CDN URLs (powers of 2 between 16 and 4096)
