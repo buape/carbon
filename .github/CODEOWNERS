@@ -1,9 +1,9 @@
 * @buape/carbon-maintainers
-website/ @thewilloftheshadow
+website/ @4shadowed
 website/pages @buape/carbon-maintainers
 package.json @kevinatbuape @buape/carbon-maintainers
 pnpm-lock.yaml @kevinatbuape @buape/carbon-maintainers
 .changeset/** @kevinatbuape @buape/carbon-maintainers
 .github/CODEOWNERS @buape/core
-.github/actions @kevinatbuape @thewilloftheshadow
-.github/workflows @kevinatbuape @thewilloftheshadow
+.github/actions @kevinatbuape @4shadowed
+.github/workflows @kevinatbuape @4shadowed

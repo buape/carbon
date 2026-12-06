@@ -22,7 +22,7 @@ function readEnv() {
 }
 
 const ignoredUsers = new Set([
-	"thewilloftheshadow",
+	"4shadowed",
 	"rubyrunsstuff",
 	"kevinatbuape",
 	"buapebot",
@@ -135,7 +135,7 @@ const changelogFunctions: ChangelogFunctions = {
 							`[@${userFromSummary}](${GITHUB_SERVER_URL}/${userFromSummary})`
 					)
 					.join(", ")
-			: links.user?.toLowerCase().includes("[@thewilloftheshadow]")
+			: links.user?.toLowerCase().includes("[@4shadowed]")
 				? null
 				: links.user
 
