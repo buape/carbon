@@ -572,6 +572,11 @@ declare module "discord-api-types/v10" {
 		emoji?: APIMessageComponentEmoji
 	}
 
+	// TODO: Use upstream types once discord-api-types supports thumbnail sizes.
+	export interface APIThumbnailComponent {
+		size?: number
+	}
+
 	export type APIMenuActionItemInteraction = Omit<
 		APIMessageComponentInteraction,
 		"data"
