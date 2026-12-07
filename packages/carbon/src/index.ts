@@ -52,6 +52,7 @@ export * from "./classes/components/CheckboxGroup.js"
 export * from "./classes/components/RadioGroup.js"
 export * from "./classes/components/OverflowMenu.js"
 export * from "./classes/components/MenuActionItem.js"
+export * from "./classes/components/Collapsible.js"
 
 // ----- Errors -----
 export * from "./errors/BaseError.js"

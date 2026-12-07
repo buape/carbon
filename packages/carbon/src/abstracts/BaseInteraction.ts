@@ -13,6 +13,7 @@ import {
 import {
 	BaseMessageInteractiveComponent,
 	type Client,
+	Collapsible,
 	Container,
 	channelFactory,
 	Embed,
@@ -165,6 +166,10 @@ export abstract class BaseInteraction<
 				}
 			} else if (component instanceof Container) {
 				this._internalRegisterComponentsOnSend(component.components)
+			} else if (component instanceof Collapsible) {
+				for (const item of component.items) {
+					this._internalRegisterComponentsOnSend(item.components)
+				}
 			}
 		}
 	}

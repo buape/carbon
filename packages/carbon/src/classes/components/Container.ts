@@ -5,6 +5,7 @@ import {
 } from "discord-api-types/v10"
 import { BaseComponent } from "../../abstracts/BaseComponent.js"
 import type { BaseMessageInteractiveComponent } from "../../abstracts/BaseMessageInteractiveComponent.js"
+import type { Collapsible } from "./Collapsible.js"
 import type { File } from "./File.js"
 import type { MediaGallery } from "./MediaGallery.js"
 import type { Row } from "./Row.js"
@@ -18,6 +19,7 @@ export class Container extends BaseComponent {
 
 	components: (
 		| Row<BaseMessageInteractiveComponent>
+		| Collapsible
 		| TextDisplay
 		| Section
 		| MediaGallery
@@ -38,6 +40,7 @@ export class Container extends BaseComponent {
 	constructor(
 		components: (
 			| Row<BaseMessageInteractiveComponent>
+			| Collapsible
 			| TextDisplay
 			| Section
 			| MediaGallery

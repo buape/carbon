@@ -8,8 +8,10 @@ import type {
 	APIComponentInLabel,
 	APIComponentInMessageActionRow,
 	APIComponentInModalActionRow,
+	APIFileComponent,
 	APIInteraction,
 	APILabelComponent,
+	APIMediaGalleryComponent,
 	APIMenuActionItemInteraction,
 	APIMessage,
 	APIMessageComponentEmoji,
@@ -23,6 +25,7 @@ import type {
 	APIModalSubmitInteractionMetadata,
 	APIOverflowMenuComponent,
 	APISectionComponent,
+	APISeparatorComponent,
 	APIStickerItem,
 	APITextDisplayComponent,
 	APIUser,
@@ -33,6 +36,7 @@ import type {
 } from "discord-api-types/v10"
 import type { BaseComponentInteraction } from "../abstracts/BaseComponentInteraction.js"
 import type { BaseMessageInteractiveComponent } from "../abstracts/BaseMessageInteractiveComponent.js"
+import type { Collapsible } from "../classes/components/Collapsible.js"
 import type { Container } from "../classes/components/Container.js"
 import type { File } from "../classes/components/File.js"
 import type { MediaGallery } from "../classes/components/MediaGallery.js"
@@ -382,6 +386,7 @@ export type APIModalInteractionResponseCallbackData2 = Omit<
 
 export type TopLevelComponents =
 	| Row<BaseMessageInteractiveComponent>
+	| Collapsible
 	| Container
 	| File
 	| MediaGallery
@@ -579,6 +584,27 @@ declare module "discord-api-types/v10" {
 		| APICheckboxActionComponent
 		| APICheckboxGroupActionComponent
 		| APIRadioGroupActionComponent
+
+	// TODO: Use upstream types once discord-api-types supports collapsibles.
+	export interface APICollapsibleComponent {
+		type: 24
+		id?: number
+		items: APICollapsibleItem[]
+	}
+
+	export interface APICollapsibleItem {
+		label: string
+		description?: string
+		expanded?: boolean
+		components: (
+			| APIActionRowComponent2
+			| APISectionComponent2
+			| APITextDisplayComponent
+			| APIMediaGalleryComponent
+			| APIFileComponent
+			| APISeparatorComponent
+		)[]
+	}
 
 	export interface APIInteractionDataResolvedChannelBase<
 		T extends ChannelType

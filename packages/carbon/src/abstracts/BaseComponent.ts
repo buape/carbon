@@ -1,4 +1,5 @@
 import type {
+	APICollapsibleComponent,
 	APIMenuActionItemComponent,
 	APIMessageComponent,
 	APIModalComponent2,
@@ -34,6 +35,7 @@ export abstract class BaseComponent {
 		| APIModalComponent2
 		| APIOverflowMenuComponent
 		| APIMenuActionItemComponent
+		| APICollapsibleComponent
 		| APIActionRowComponent2
 		| APISectionComponent2
 }
