@@ -1,6 +1,7 @@
 import type {
 	APICheckboxActionComponent,
 	APICheckboxGroupActionComponent,
+	APIColorPickerActionComponent,
 	APIFileUploadComponent,
 	APIRadioGroupActionComponent,
 	APITextInputComponent,
@@ -10,7 +11,7 @@ import type { APILabelComponent2 } from "../types/index.js"
 import { BaseComponent } from "./BaseComponent.js"
 
 export abstract class BaseModalComponent extends BaseComponent {
-	abstract override type: ComponentType
+	abstract override type: ComponentType | 28
 
 	readonly isV2 = true
 
@@ -21,4 +22,5 @@ export abstract class BaseModalComponent extends BaseComponent {
 		| APICheckboxGroupActionComponent
 		| APICheckboxActionComponent
 		| APIRadioGroupActionComponent
+		| APIColorPickerActionComponent
 }

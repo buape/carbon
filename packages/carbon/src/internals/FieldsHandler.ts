@@ -41,12 +41,18 @@ export class FieldsHandler extends Base {
 					this.rawData[subComponent.custom_id] = subComponent.values
 					return
 				}
-				if (typeof subComponent.value === "string") {
-					this.rawData[subComponent.custom_id] = [subComponent.value]
+				const value = (subComponent as { value?: string | boolean | number })
+					.value
+				if (typeof value === "string") {
+					this.rawData[subComponent.custom_id] = [value]
 					return
 				}
-				if (typeof subComponent.value === "boolean") {
-					this.rawData[subComponent.custom_id] = [String(subComponent.value)]
+				if (typeof value === "boolean") {
+					this.rawData[subComponent.custom_id] = [String(value)]
+					return
+				}
+				if (typeof value === "number") {
+					this.rawData[subComponent.custom_id] = [String(value)]
 				}
 			}
 		})

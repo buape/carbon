@@ -369,6 +369,7 @@ export type APILabelComponent2 = Omit<APILabelComponent, "component"> & {
 		| import("discord-api-types/v10").APICheckboxActionComponent
 		| import("discord-api-types/v10").APICheckboxGroupActionComponent
 		| import("discord-api-types/v10").APIRadioGroupActionComponent
+		| import("discord-api-types/v10").APIColorPickerActionComponent
 	// god i hate inline imports but this is the best way to do this for now and be reliable
 }
 
@@ -584,6 +585,7 @@ declare module "discord-api-types/v10" {
 		| APICheckboxActionComponent
 		| APICheckboxGroupActionComponent
 		| APIRadioGroupActionComponent
+		| APIColorPickerActionComponent
 
 	// TODO: Use upstream types once discord-api-types supports collapsibles.
 	export interface APICollapsibleComponent {
@@ -666,5 +668,14 @@ declare module "discord-api-types/v10" {
 		id?: number
 		custom_id: string
 		default?: boolean
+	}
+
+	// TODO: Use upstream types once discord-api-types supports color pickers.
+	export interface APIColorPickerActionComponent {
+		type: 28 //ComponentType.ColorPicker
+		id?: number
+		custom_id: string
+		required?: boolean
+		default?: number // 24-bit RGB integer, e.g. 0x5865F2
 	}
 }

@@ -4,6 +4,7 @@ import { BaseModalComponent } from "../../abstracts/BaseModalComponent.js"
 import type { APILabelComponent2 } from "../../types/index.js"
 import type { Checkbox } from "./Checkbox.js"
 import type { CheckboxGroup } from "./CheckboxGroup.js"
+import type { ColorPicker } from "./ColorPicker.js"
 import type { FileUpload } from "./FileUpload.js"
 import type { RadioGroup } from "./RadioGroup.js"
 import type { TextInput } from "./TextInput.js"
@@ -31,6 +32,7 @@ export abstract class Label extends BaseModalComponent {
 		| Checkbox
 		| CheckboxGroup
 		| RadioGroup
+		| ColorPicker
 
 	/**
 	 * The custom ID of the label - required by BaseModalComponent
@@ -45,6 +47,7 @@ export abstract class Label extends BaseModalComponent {
 			| Checkbox
 			| CheckboxGroup
 			| RadioGroup
+			| ColorPicker
 	) {
 		super()
 		if (component) {
