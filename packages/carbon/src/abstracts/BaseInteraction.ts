@@ -22,6 +22,7 @@ import {
 	type Modal,
 	Row,
 	Section,
+	SectionV1,
 	User
 } from "../index.js"
 import { GuildMember } from "../structures/GuildMember.js"
@@ -151,6 +152,24 @@ export abstract class BaseInteraction<
 					}
 				}
 			} else if (component instanceof Section) {
+				if (
+					component.trailingAccessory instanceof BaseMessageInteractiveComponent
+				) {
+					const key = component.trailingAccessory.customIdParser(
+						component.trailingAccessory.customId
+					).key
+					if (
+						!this.client.componentHandler.hasComponentWithKey(
+							key,
+							component.trailingAccessory.type
+						)
+					) {
+						this.client.componentHandler.registerComponent(
+							component.trailingAccessory
+						)
+					}
+				}
+			} else if (component instanceof SectionV1) {
 				if (component.accessory instanceof BaseMessageInteractiveComponent) {
 					const key = component.accessory.customIdParser(
 						component.accessory.customId

@@ -8,7 +8,8 @@ import type {
 } from "discord-api-types/v10"
 import type {
 	APIActionRowComponent2,
-	APISectionComponent2
+	APISectionComponent2,
+	APISectionV2Component
 } from "../types/index.js"
 
 export abstract class BaseComponent {
@@ -38,4 +39,5 @@ export abstract class BaseComponent {
 		| APICollapsibleComponent
 		| APIActionRowComponent2
 		| APISectionComponent2
+		| APISectionV2Component
 }

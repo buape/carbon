@@ -5,6 +5,7 @@ import type { File } from "./File.js"
 import type { MediaGallery } from "./MediaGallery.js"
 import type { Row } from "./Row.js"
 import type { Section } from "./Section.js"
+import type { SectionV1 } from "./SectionV1.js"
 import type { Separator } from "./Separator.js"
 import type { TextDisplay } from "./TextDisplay.js"
 
@@ -28,6 +29,7 @@ export type CollapsibleItem = {
 	components: (
 		| Row<BaseMessageInteractiveComponent>
 		| Section
+		| SectionV1
 		| TextDisplay
 		| MediaGallery
 		| File

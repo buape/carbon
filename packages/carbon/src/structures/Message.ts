@@ -512,6 +512,35 @@ export class Message<IsPartial extends boolean = false> extends Base {
 												: component.accessory
 									}
 								}
+								// SECTION_V2: leading/trailing accessories may be buttons
+								if ((component as { type: number }).type === 29) {
+									const section = component as unknown as {
+										type: 29
+										leading_accessory?: { disabled?: boolean }
+										trailing_accessory?: { disabled?: boolean }
+									}
+									return {
+										...component,
+										...(section.leading_accessory &&
+										"disabled" in section.leading_accessory
+											? {
+													leading_accessory: {
+														...section.leading_accessory,
+														disabled: true
+													}
+												}
+											: {}),
+										...(section.trailing_accessory &&
+										"disabled" in section.trailing_accessory
+											? {
+													trailing_accessory: {
+														...section.trailing_accessory,
+														disabled: true
+													}
+												}
+											: {})
+									} as typeof component
+								}
 								return component
 							}
 							if (component.type === ComponentType.Container) {
