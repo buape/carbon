@@ -65,6 +65,8 @@ export default {
 				"classes/components/text-display",
 				"classes/components/section",
 				"classes/components/thumbnail",
+				"classes/components/collapsible",
+				"classes/components/overflow-menu",
 				"classes/components/file",
 				"classes/components/media-gallery",
 				"classes/components/container",

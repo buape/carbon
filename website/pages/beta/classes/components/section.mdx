@@ -1,49 +1,66 @@
 ---
 title: Section
-description: A component that groups related information horizontally with a required accessory.
+description: A layout component that joins text contextually with optional leading and trailing accessories.
 ---
 
-The Section component helps organize related information in a horizontal layout. It can contain multiple components (typically text) and must include an accessory element like a thumbnail or button that appears alongside the main content. If you need text-only content, use `TextDisplay` directly instead of a Section.
+The Section component helps organize related information in a horizontal layout. It can contain up to 3 text components, and optionally an accessory rendered alongside them: a **trailing accessory** on the right, and a **leading accessory** on the left.
+
+Carbon's `Section` is Discord's Section v2 (type 29), which supports both leading and trailing accessories. The older variant is still available as `SectionV1`, but it only supports a single right-hand accessory and is not receiving new features. If you need text-only content, use `TextDisplay` directly instead of a Section.
 
 ## Component Structure
 
-A Section is defined by its ability to display components horizontally alongside an accessory component. It's commonly used to pair text with related media or icons.
+A Section pairs its text with up to two accessories:
+
+- `trailingAccessory` — a `Thumbnail`, `Button`/`LinkButton`, or `OverflowMenu` displayed to the right of the text
+- `leadingAccessory` — a `Thumbnail` displayed to the left of the text
+
+Both are optional. Note that leading accessories keep a fixed column layout, while the client wraps text around trailing accessories when it doesn't fit beside them.
 
 ## Creating a Section (Recommended)
 
-Subclassing keeps complex layouts tidy and ensures every section has its required accessory:
+Subclassing keeps complex layouts tidy:
 
 ```ts title="src/components/section.ts"
 import { Section, TextDisplay, Thumbnail } from "@buape/carbon";
 
 class MySection extends Section {
 	components = [new TextDisplay("This is the main content of the section.")]
-	accessory = new Thumbnail("https://example.com/icon.png")
+	trailingAccessory = new Thumbnail("https://example.com/icon.png")
 }
 ```
 
 ## Quick Instantiation
 
-For quick inline usage you can instantiate directly (remember to provide the accessory):
+For quick inline usage you can instantiate directly. The constructor takes the text components, followed by an optional trailing and leading accessory:
 
 ```ts
 const mySection = new Section(
 	[new TextDisplay("This is the main content of the section.")],
-	new Thumbnail("https://example.com/icon.png")
+	new Thumbnail("https://example.com/icon.png") // trailing accessory
 )
 ```
 
 ## Usage Example
 
-Here's how you might use a Section in a command:
+Here's how you might use a Section in a command, with a button as the trailing accessory:
 
 ```ts title="src/commands/section-example.ts"
-import { Command, type CommandInteraction } from "@buape/carbon";
-import { Section, TextDisplay, Thumbnail } from "@buape/carbon";
+import { Button, ButtonStyle, type ButtonInteraction, Command, type CommandInteraction, Section, TextDisplay, Thumbnail } from "@buape/carbon";
+
+class OpenButton extends Button {
+	customId = "section:action=open"
+	label = "Open"
+	style = ButtonStyle.Primary
+
+	async run(interaction: ButtonInteraction) {
+		return interaction.reply("Opening!")
+	}
+}
 
 class SectionExample extends Command {
 	name = "section"
 	description = "Example of using a Section component"
+	components = [new OpenButton()]
 
 	async run(interaction: CommandInteraction) {
 		const section = new Section(
@@ -51,7 +68,8 @@ class SectionExample extends Command {
 				new TextDisplay("This is the main text."),
 				new TextDisplay("This is additional text in the same section.")
 			],
-			new Thumbnail("https://example.com/icon.png")
+			new OpenButton(),                       // trailing accessory
+			new Thumbnail("https://example.com/icon.png") // leading accessory
 		)
 
 		await interaction.reply({
@@ -61,7 +79,28 @@ class SectionExample extends Command {
 }
 ```
 
-The Section component is particularly useful when you want to:
+You can also assign the properties directly instead of using the constructor:
+
+```ts
+const section = new Section([new TextDisplay("Pokedex entry")])
+section.leadingAccessory = new Thumbnail("https://example.com/pokemon.png")
+section.trailingAccessory = new Thumbnail("https://example.com/shiny.png")
+```
+
+## SectionV1 (Deprecated)
+
+The previous Section variant, which serializes as type 14 with a single `accessory` field, lives on as `SectionV1`. It will keep working, but all new investment into sections goes to the v2 section, so prefer `Section` for new code:
+
+```ts
+import { SectionV1, TextDisplay, Thumbnail } from "@buape/carbon";
+
+const legacy = new SectionV1(
+	[new TextDisplay("This is the main text.")],
+	new Thumbnail("https://example.com/icon.png")
+)
+```
+
+The `Section` component is particularly useful when you want to:
 - Group related text and media together
 - Create a consistent layout for information
-- Add visual context to text content 
+- Add visual context to text content

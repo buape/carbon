@@ -23,6 +23,28 @@ const webThumbnail = new Thumbnail("https://example.com/icon.png");
 const attachedThumbnail = new Thumbnail("attachment://kiai.png");
 ```
 
+## Thumbnail Size
+
+Thumbnails default to `large_responsive`, which renders large but can scale down automatically when the surrounding section text leaves too little width. You can pick a fixed size or a different responsive size via the `size` option:
+
+- `"large_responsive"` (default) — renders large, can scale down to medium
+- `"medium_responsive"` — renders medium, can scale down to small
+- `"large"`, `"medium"`, `"small"` — fixed sizes
+
+```ts title="src/components/thumbnail.ts"
+import { Thumbnail } from "@buape/carbon";
+
+const smallThumbnail = new Thumbnail("https://example.com/icon.png", {
+	size: "small"
+})
+
+const mediumResponsive = new Thumbnail("https://example.com/icon.png", {
+	size: "medium_responsive"
+})
+```
+
+The API represents sizes as integers (`0`–`4` in the order above); you can also pass those numbers directly.
+
 ## Usage Example
 
 Here's how you might use Thumbnail in a command:

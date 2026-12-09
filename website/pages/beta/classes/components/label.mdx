@@ -69,6 +69,30 @@ class ColorSelectMenu extends StringSelectMenu {
 }
 ```
 
+## Label with ColorPicker
+
+Labels can also wrap a `ColorPicker`. Extend it with a `customId`; `required` and `default` (a 24-bit RGB integer such as `0x5865F2`) are optional:
+
+```ts title="src/components/color-label.ts"
+import { ColorPicker, Label } from "@buape/carbon";
+
+export default class ThemeLabel extends Label {
+	label = "Favorite Color"
+	description = "Pick your preferred accent color"
+	
+	constructor() {
+		super(
+			new (class extends ColorPicker {
+				customId = "theme-color"
+				default = 0x5865f2
+			})()
+		)
+	}
+}
+```
+
+The picked color is returned in the modal submit values as a string (for example `#5865f2`), readable with `interaction.fields.getText("theme-color")`.
+
 ## Usage in Modals
 
 Labels are used as the main components in modal forms:

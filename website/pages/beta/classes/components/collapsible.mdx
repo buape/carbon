@@ -1,0 +1,87 @@
+---
+title: Collapsible
+description: A component that expands or collapses to show or hide its child components.
+---
+
+The Collapsible component lets you hide groups of components behind expandable items. Each item has a label, an optional description, and a set of components that are shown when the item is expanded. Items are collapsed by default unless you set `expanded` to `true`.
+
+Collapsibles are top-level v2 components that also work inside a `Container`.
+
+## Creating a Collapsible
+
+Pass an array of items to the constructor. Each item can contain rows, sections, text displays, media galleries, files, and separators:
+
+```ts title="src/components/collapsible.ts"
+import { Collapsible, Row, Separator, TextDisplay } from "@buape/carbon";
+
+const collapsible = new Collapsible([
+	{
+		label: "Getting started",
+		description: "How to use the collapsible component",
+		expanded: true,
+		components: [
+			new TextDisplay("This item is expanded by default.")
+		]
+	},
+	{
+		label: "Media",
+		components: [
+			new TextDisplay("Collapsibles can hold anything you like."),
+			new Separator()
+		]
+	}
+])
+```
+
+## Constraints
+
+- Each item's `label` must be 1–100 characters
+- The optional `description` must be at most 100 characters
+- A Collapsible must contain between 1 and 10 items
+- Each item must contain at least one component
+
+## Usage Example
+
+Interactive components like buttons keep working inside a Collapsible:
+
+```ts title="src/commands/collapsible-example.ts"
+import { Button, ButtonStyle, type ButtonInteraction, Collapsible, Command, type CommandInteraction, Container, Row, TextDisplay } from "@buape/carbon";
+
+class ItemButton extends Button {
+	customId = "collapsible-item"
+	label = "Clicked!"
+
+	async run(interaction: ButtonInteraction) {
+		await interaction.reply({
+			content: "You clicked a button inside a collapsible!",
+			ephemeral: true
+		})
+	}
+}
+
+export default class CollapsibleCommand extends Command {
+	name = "collapsible"
+	description = "Test the collapsible component"
+	components = [new ItemButton()]
+
+	async run(interaction: CommandInteraction) {
+		await interaction.reply({
+			components: [
+				new Container([
+					new TextDisplay("Here is a collapsible inside a container:"),
+					new Collapsible([
+						{
+							label: "Interactive components",
+							expanded: true,
+							components: [
+								new TextDisplay("Buttons work inside collapsible items:"),
+								new Row([new ItemButton()])
+							]
+						}
+					])
+				])
+			]
+		})
+	}
+}
+```
