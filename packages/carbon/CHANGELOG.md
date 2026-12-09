@@ -1,5 +1,39 @@
 # @buape/carbon
 
+## 0.18.0
+
+### Minor Changes
+
+- [`15a900f`](https://github.com/buape/carbon/commit/15a900fec4dd9078890780bc8a50d30b87edf5ab) - feat: add avif to ImageFormat in CDN URL options
+
+- [#441](https://github.com/buape/carbon/pull/441) [`48c0aa7`](https://github.com/buape/carbon/commit/48c0aa7ba3e2ef508f9ad7f77d746a5efd67c2d3) - feat: add unbanMember function on a Guild Thanks [@Codeize](https://github.com/Codeize)!
+
+- [`1ed1105`](https://github.com/buape/carbon/commit/1ed11058b2c261db72c0b4dcf2953e35cd97c3b7) - feat: support collapsible components
+
+- [`a30c50c`](https://github.com/buape/carbon/commit/a30c50cc70d46d8cf6f0690d3e335ae6dabb22b3) - feat: add ColorPicker modal component
+
+- [`78b6c2c`](https://github.com/buape/carbon/commit/78b6c2c0fb99430f4c8717f0f8412753dbb3dca7) - feat: support overflow menus and menu action items
+
+- [`07def7a`](https://github.com/buape/carbon/commit/07def7afd0c88fc53b607db6195deaf02a4462c5) - feat: add section v2 with leading/trailing accessories
+
+  `Section` is now section v2 (type 29): it supports an optional `leadingAccessory`
+  (Thumbnail) alongside a `trailingAccessory` (Thumbnail, Button, LinkButton or
+  OverflowMenu). The old section remains available as `SectionV1` and its
+  accessory is deprecated; existing `new Section([text], accessory)` code keeps
+  compiling and is transparently migrated to a v2 section with a trailing
+  accessory. New top-level sections of type 29 are also accepted inside
+  Collapsibles.
+
+- [`3a2fdcc`](https://github.com/buape/carbon/commit/3a2fdcc90969673759ebfc89b5f1536f95529da9) - feat: add size option to thumbnail components
+
+- [`f161e91`](https://github.com/buape/carbon/commit/f161e913abe91b73ebffabf0fa6d424af96a999b) - feat: add precheck support for autocomplete, components, and modals
+
+### Patch Changes
+
+- [#436](https://github.com/buape/carbon/pull/436) [`5006b21`](https://github.com/buape/carbon/commit/5006b215addbb19fe20bbaf304f2e18076665ec4) - fix: align command serialization with updated Discord API types Thanks [@renovate](https://github.com/apps/renovate)!
+
+- [#439](https://github.com/buape/carbon/pull/439) [`d15c270`](https://github.com/buape/carbon/commit/d15c270fafcd90680cd9de8745285555ac293710) - fix: tolerate unknown Discord types Thanks [@kevinatbuape](https://github.com/kevinatbuape)!
+
 ## 0.17.0
 
 ### Minor Changes
