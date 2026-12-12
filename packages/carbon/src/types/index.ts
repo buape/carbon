@@ -5,7 +5,6 @@ import type {
 	APIApplicationCommandInteractionMetadata,
 	APIAttachment,
 	APIAuthorizingIntegrationOwnersMap,
-	APIButtonComponent,
 	APIComponentInLabel,
 	APIComponentInMessageActionRow,
 	APIComponentInModalActionRow,
@@ -29,7 +28,6 @@ import type {
 	APISeparatorComponent,
 	APIStickerItem,
 	APITextDisplayComponent,
-	APIThumbnailComponent,
 	APIUser,
 	APIWebhook,
 	ApplicationCommandOptionType,
@@ -44,7 +42,6 @@ import type { File } from "../classes/components/File.js"
 import type { MediaGallery } from "../classes/components/MediaGallery.js"
 import type { Row } from "../classes/components/Row.js"
 import type { Section } from "../classes/components/Section.js"
-import type { SectionV1 } from "../classes/components/SectionV1.js"
 import type { Separator } from "../classes/components/Separator.js"
 import type { TextDisplay } from "../classes/components/TextDisplay.js"
 import type { Embed } from "../classes/Embed.js"
@@ -358,18 +355,6 @@ export type APISectionComponent2 = Omit<APISectionComponent, "accessory"> & {
 	accessory: APISectionComponent["accessory"] | APIOverflowMenuComponent
 }
 
-// TODO: Use upstream types once discord-api-types supports section v2.
-export interface APISectionV2Component {
-	type: 29
-	id?: number
-	components: APITextDisplayComponent[]
-	leading_accessory?: APIThumbnailComponent
-	trailing_accessory?:
-		| APIButtonComponent
-		| APIThumbnailComponent
-		| APIOverflowMenuComponent
-}
-
 export type APIMessageComponentInteraction2 =
 	| APIMessageComponentInteraction
 	| APIMenuActionItemInteraction
@@ -407,7 +392,6 @@ export type TopLevelComponents =
 	| File
 	| MediaGallery
 	| Section
-	| SectionV1
 	| Separator
 	| TextDisplay
 
@@ -622,7 +606,6 @@ declare module "discord-api-types/v10" {
 		components: (
 			| APIActionRowComponent2
 			| APISectionComponent2
-			| APISectionV2Component
 			| APITextDisplayComponent
 			| APIMediaGalleryComponent
 			| APIFileComponent

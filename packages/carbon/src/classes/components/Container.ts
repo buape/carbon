@@ -10,7 +10,6 @@ import type { File } from "./File.js"
 import type { MediaGallery } from "./MediaGallery.js"
 import type { Row } from "./Row.js"
 import type { Section } from "./Section.js"
-import type { SectionV1 } from "./SectionV1.js"
 import type { Separator } from "./Separator.js"
 import type { TextDisplay } from "./TextDisplay.js"
 
@@ -23,7 +22,6 @@ export class Container extends BaseComponent {
 		| Collapsible
 		| TextDisplay
 		| Section
-		| SectionV1
 		| MediaGallery
 		| Separator
 		| File
@@ -45,7 +43,6 @@ export class Container extends BaseComponent {
 			| Collapsible
 			| TextDisplay
 			| Section
-			| SectionV1
 			| MediaGallery
 			| Separator
 			| File
