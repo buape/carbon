@@ -1,0 +1,94 @@
+---
+title: Overflow Menu
+description: A compact menu of grouped action items that works in both action rows and section accessories.
+---
+
+The OverflowMenu component renders a compact menu (accessible behind a "..." control) that contains grouped action items. It works anywhere an action row is allowed — including as a Section trailing accessory — without consuming a full row of space.
+
+## Component Structure
+
+An OverflowMenu is made of **groups**, and each group contains **menu action items**:
+
+- `MenuActionItem` — an abstract class you extend with a `customId` and a `run` method. It has a `label`, an optional `description` and `emoji`, and a `style` (`MenuActionItemStyle.Default` or `MenuActionItemStyle.Danger`).
+- `LinkMenuActionItem` — an abstract class for link items. Instead of a `customId` you define a `url`, and its style is always `MenuActionItemStyle.Link`.
+
+Only `MenuActionItem`s produce interactions; link items open their URL directly.
+
+Groups support an optional `label` to separate sections of the menu.
+
+## Creating Menu Action Items
+
+Extend the provided classes like any other component:
+
+```ts title="src/components/menu-items.ts"
+import { LinkMenuActionItem, MenuActionItem, type MenuActionItemInteraction, MenuActionItemStyle } from "@buape/carbon";
+
+class DefaultAction extends MenuActionItem {
+	customId = "overflow-default"
+	label = "Default action"
+	description = "Reply with the name of the selected action"
+	emoji = { name: "👋" }
+
+	async run(interaction: MenuActionItemInteraction) {
+		await interaction.reply({
+			content: `You clicked "${this.label}".`,
+			ephemeral: true
+		})
+	}
+}
+
+class DangerAction extends DefaultAction {
+	customId = "overflow-danger"
+	label = "Danger action"
+	style = MenuActionItemStyle.Danger
+}
+
+class DocsAction extends LinkMenuActionItem {
+	label = "Carbon Documentation"
+	url = "https://carbon.buape.com"
+}
+```
+
+## Creating an Overflow Menu
+
+Group the items and place the menu in a row or a section accessory. The items' `run` methods are automatically registered when the menu is sent, but like other interactive components you should also register them globally or on the command for persistent handling across restarts.
+
+```ts title="src/commands/overflow-menu-example.ts"
+import { Command, type CommandInteraction, OverflowMenu, Row, TextDisplay } from "@buape/carbon";
+// ...DefaultAction, DangerAction and DocsAction from above
+
+export default class OverflowMenuCommand extends Command {
+	name = "overflow-menu"
+	description = "Example of using an overflow menu"
+	components = [new DefaultAction(), new DangerAction()]
+
+	async run(interaction: CommandInteraction) {
+		const menu = new OverflowMenu([
+			{
+				label: "Actions",
+				components: [new DefaultAction(), new DangerAction()]
+			},
+			{ components: [new DocsAction()] }
+		])
+
+		await interaction.reply({
+			components: [
+				new TextDisplay("Open the menu to see the actions"),
+				new Row([menu])
+			],
+			ephemeral: true
+		})
+	}
+}
+```
+
+## In a Section
+
+Overflow menus can also be used as a Section's trailing accessory:
+
+```ts
+const section = new Section(
+	[new TextDisplay("A menu that doesn't take a full action row.")],
+	menu
+)
+```

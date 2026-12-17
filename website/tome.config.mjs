@@ -15,8 +15,8 @@ export default {
 		}
 	},
 	versioning: {
-		current: "v0.17.0",
-		versions: ["beta", "v0.17.0", "v0.16.0", "v0.15.0"]
+		current: "v0.18.0",
+		versions: ["beta", "v0.18.0", "v0.17.0", "v0.16.0", "v0.15.0"]
 	},
 	topNav: [
 		{ label: "Showcase", href: "/even-more/powered-by-carbon" },
@@ -28,7 +28,7 @@ export default {
 		{ from: "/v0.17.0", to: "/" },
 		{ from: "/adapters/cloudflare", to: "/adapters/fetch/cloudflare" },
 		{ from: "/adapters/next", to: "/adapters/fetch/next" },
-		{ from: "/v0.17.0/*", to: "/:splat" }
+		{ from: "/v0.18.0/*", to: "/:splat" }
 	],
 	navigation: [
 		{
