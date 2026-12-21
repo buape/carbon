@@ -154,6 +154,7 @@ describe("unknown Discord types", () => {
 			],
 			metadataCheckers: { known: checker }
 		})
+		// biome-ignore lint/complexity/useLiteralKeys: Bracket access keeps this helper private while testing it without OAuth.
 		expect(await plugin["getMetadataFromCheckers"]("user")).toEqual({
 			known: true
 		})

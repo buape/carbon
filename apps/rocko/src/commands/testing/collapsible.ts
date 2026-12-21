@@ -1,7 +1,6 @@
 import {
 	Button,
 	type ButtonInteraction,
-	ButtonStyle,
 	Collapsible,
 	Command,
 	type CommandInteraction,
