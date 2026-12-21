@@ -1,5 +1,11 @@
 # @buape/carbon
 
+## 0.19.0
+
+### Minor Changes
+
+- [`e118fad`](https://github.com/buape/carbon/commit/e118fadec5efdb0a568ef31492e0c5fbfd23d71d) - feat: add automatic Discord cooldowns and per-user overrides with CooldownPlugin
+
 ## 0.18.0
 
 ### Minor Changes
