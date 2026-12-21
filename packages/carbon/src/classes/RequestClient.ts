@@ -22,6 +22,26 @@ import type { Instrumentation } from "./Instrumentation.js"
 
 export type RuntimeProfile = "serverless" | "persistent"
 export type RequestPriority = RequestLane
+
+/** Normalized bot route. Major IDs are preserved; no query, body or credentials. */
+export type RequestRoute = Readonly<{
+	method: string
+	path: string
+	routeKey: string
+}>
+
+/** @internal */
+export type RequestGuard = (route: RequestRoute, waitMs: number) => void
+
+export type BucketSnapshot = RequestRoute &
+	Readonly<{
+		bucketId: string | null
+		remaining: number
+		resetAfterMs: number
+		delayUntil: number
+		global: boolean
+	}>
+
 export type RequestSchedulerOptions = InternalRequestSchedulerOptions
 
 /**
@@ -159,6 +179,9 @@ export class RequestClient {
 	protected customFetch: CarbonFetch | undefined
 	protected instrumentation?: Instrumentation
 
+	private readonly requestObservers = new Set<(route: RequestRoute) => void>()
+	private readonly bucketObservers = new Set<(bucket: BucketSnapshot) => void>()
+
 	protected nextRequestId = 0
 	protected wakeupTimer: ReturnType<typeof setTimeout> | null = null
 	protected wakeupDueAt: number | null = null
@@ -178,6 +201,8 @@ export class RequestClient {
 		}
 	> = new Map()
 	protected globalRateLimitUntil = 0
+	private interactionApplicationId?: string
+	private requestGuard?: RequestGuard
 	protected requestControllers = new Set<AbortController>()
 
 	constructor(token: string, options?: RequestClientOptions) {
@@ -221,6 +246,78 @@ export class RequestClient {
 		return await this.request("DELETE", path, { data, query })
 	}
 
+	/** Remaining bot-global delay in milliseconds. */
+	get globalWaitMs() {
+		return Math.max(0, this.globalRateLimitUntil - Date.now())
+	}
+
+	/** Longest current scheduler delay for this resource, including bot-global limits. */
+	getWaitMs(method: string, path: string) {
+		return this.getRouteWaitTime(this.getRouteKey(method.toUpperCase(), path))
+	}
+
+	/** @internal Check bot requests before enqueueing, never on scheduler retries. */
+	useCooldownGuard(applicationId: string, guard: RequestGuard) {
+		this.interactionApplicationId = applicationId
+		this.requestGuard = guard
+	}
+
+	private usesBotGlobalLimit(routeKey: string) {
+		if (!this.interactionApplicationId) return true
+		const path = routeKey.slice(routeKey.indexOf(":") + 1)
+		return !(
+			path.startsWith("/interactions/") ||
+			path.startsWith(`/webhooks/${this.interactionApplicationId}/`)
+		)
+	}
+
+	/** @internal Scope checks without creating a second REST scheduler. */
+	withRequestGuard(guard: RequestGuard): RequestClient {
+		const scoped: RequestClient = Object.create(this)
+		scoped.request = (method, path, options) =>
+			this.request(method, path, options, guard)
+		return scoped
+	}
+
+	/** Observe bot requests at submission, before queuing. Retries do not re-emit. */
+	subscribeRequests(observer: (route: RequestRoute) => void) {
+		this.requestObservers.add(observer)
+		return () => {
+			this.requestObservers.delete(observer)
+		}
+	}
+
+	/** Observe bot bucket updates, including 429 backoff. */
+	subscribeBuckets(observer: (bucket: BucketSnapshot) => void) {
+		this.bucketObservers.add(observer)
+		return () => {
+			this.bucketObservers.delete(observer)
+		}
+	}
+
+	private notifyObservers<T extends object>(
+		observers: Set<(event: RequestRoute & T) => void>,
+		routeKey: string,
+		details: T,
+		guard?: RequestGuard
+	) {
+		if ((!guard && !observers.size) || this.token === "webhook") return
+		const separator = routeKey.indexOf(":")
+		const path = routeKey.slice(separator + 1)
+		// These routes use separate limits and can contain tokens in the path.
+		if (!path || /(?:^|\/)(?:webhooks|interactions)(?:\/|$)/i.test(path)) return
+		const method = routeKey.slice(0, separator)
+		const event = Object.freeze({ ...details, method, path, routeKey })
+		guard?.(event, this.getRouteWaitTime(routeKey))
+		for (const observe of observers) {
+			try {
+				observe(event)
+			} catch (error) {
+				this.logger.error("Request observer failed", error)
+			}
+		}
+	}
+
 	useFetch(fetch: CarbonFetch): CarbonTestHookDisposer {
 		const previousFetch = this.customFetch
 		this.customFetch = fetch
@@ -253,23 +350,26 @@ export class RequestClient {
 	protected async request(
 		method: string,
 		path: string,
-		options: { data?: RequestData; query?: QueuedRequest["query"] }
+		options: { data?: RequestData; query?: QueuedRequest["query"] },
+		guard = this.requestGuard
 	): Promise<unknown> {
+		const routeKey = this.getRouteKey(method, path)
+		this.notifyObservers(this.requestObservers, routeKey, {}, guard)
 		if (!this.instrumentation)
-			return await this.requestInternal(method, path, options)
+			return await this.requestInternal(method, path, routeKey, options)
 		return await this.instrumentation.run(
 			"discord.rest.request",
 			{ "http.request.method": method.toUpperCase() },
-			() => this.requestInternal(method, path, options)
+			() => this.requestInternal(method, path, routeKey, options)
 		)
 	}
 
 	private async requestInternal(
 		method: string,
 		path: string,
+		routeKey: string,
 		{ data, query }: { data?: RequestData; query?: QueuedRequest["query"] }
 	): Promise<unknown> {
-		const routeKey = this.getRouteKey(method, path)
 		if (!this.options.queueRequests) {
 			return new Promise((resolve, reject) => {
 				this.executeRequest({
@@ -430,15 +530,12 @@ export class RequestClient {
 	}
 
 	protected getRouteWaitTime(routeKey: string, now = Date.now()) {
-		if (this.globalRateLimitUntil > now) {
-			return this.globalRateLimitUntil - now
-		}
-		const bucketKey = this.getCurrentBucketKey(routeKey)
-		const bucket = this.bucketStates.get(bucketKey)
-		if (bucket && bucket.delayUntil > now) {
-			return bucket.delayUntil - now
-		}
-		return 0
+		const bucket = this.bucketStates.get(this.getCurrentBucketKey(routeKey))
+		const global =
+			this.globalRateLimitUntil > now && this.usesBotGlobalLimit(routeKey)
+				? this.globalRateLimitUntil
+				: 0
+		return Math.max(0, Math.max(global, bucket?.delayUntil ?? 0) - now)
 	}
 
 	protected getPriority(method: string, path: string): RequestPriority {
@@ -627,18 +724,9 @@ export class RequestClient {
 
 	protected async waitForBucket(routeKey: string) {
 		while (true) {
-			const now = Date.now()
-			if (this.globalRateLimitUntil > now) {
-				await sleep(this.globalRateLimitUntil - now)
-				continue
-			}
-			const bucketKey = this.routeBuckets.get(routeKey) ?? routeKey
-			const bucket = this.bucketStates.get(bucketKey)
-			if (bucket && bucket.delayUntil > now) {
-				await sleep(bucket.delayUntil - now)
-				continue
-			}
-			break
+			const wait = this.getRouteWaitTime(routeKey)
+			if (wait <= 0) return
+			await sleep(wait)
 		}
 	}
 
@@ -668,9 +756,19 @@ export class RequestClient {
 			remaining: 0
 		})
 		this.routeBuckets.set(routeKey, bucketKey)
-		if (error.scope === "global") {
-			this.globalRateLimitUntil = nextAvailable
+		if (error.scope === "global" && this.usesBotGlobalLimit(routeKey)) {
+			this.globalRateLimitUntil = Math.max(
+				this.globalRateLimitUntil,
+				nextAvailable
+			)
 		}
+		this.notifyObservers(this.bucketObservers, routeKey, {
+			bucketId: error.scope === "global" ? null : error.bucket,
+			remaining: 0,
+			resetAfterMs: nextAvailable - now,
+			delayUntil: nextAvailable,
+			global: error.scope === "global"
+		})
 	}
 
 	protected updateBucketFromHeaders(
@@ -711,6 +809,13 @@ export class RequestClient {
 		}
 		bucket.extraBackoff = 0
 		this.bucketStates.set(key, bucket)
+		this.notifyObservers(this.bucketObservers, routeKey, {
+			bucketId,
+			remaining: bucket.remaining,
+			resetAfterMs: resetAfter ?? Math.max(0, bucket.delayUntil - now),
+			delayUntil: bucket.delayUntil,
+			global: false
+		})
 	}
 
 	protected getCurrentBucketKey(routeKey: string) {
@@ -727,24 +832,32 @@ export class RequestClient {
 		return major ? `${bucketId}:${major}` : bucketId
 	}
 
+	// Route identity never includes query parameters, whether supplied inline
+	// or through the query argument. Only the actual fetch uses the full URL.
+	private routeSegments(path: string) {
+		return path.replace(/[?#].*$/, "").split("/")
+	}
+
 	protected getMajorParameter(path: string) {
-		const segments = path.split("/")
-		for (let index = 0; index < segments.length; index += 1) {
-			const segment = segments[index]
-			const prev = segments[index - 1]
-			if (prev === "channels" || prev === "guilds") {
-				return segment
-			}
-			if (prev === "webhooks") {
-				const webhookToken = segments[index + 1]
-				return webhookToken ? `${segment}/${webhookToken}` : segment
-			}
+		const segments = this.routeSegments(path)
+		const index = segments.findIndex((_, i) => {
+			const previous = segments[i - 1]
+			return (
+				previous === "channels" ||
+				previous === "guilds" ||
+				previous === "webhooks"
+			)
+		})
+		if (index === -1) return null
+		const segment = segments[index]
+		if (segments[index - 1] === "webhooks" && segments[index + 1]) {
+			return `${segment}/${segments[index + 1]}`
 		}
-		return null
+		return segment
 	}
 
 	protected getRouteKey(method: string, path: string) {
-		const segments = path.split("/")
+		const segments = this.routeSegments(path)
 		const normalized = segments
 			.map((segment, index) => {
 				if (!/^\d{16,}$/.test(segment)) return segment

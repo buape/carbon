@@ -73,6 +73,9 @@ export abstract class BaseInteraction<
 	 */
 	_deferred = false
 
+	/** An initial response or message update was sent; use follow-ups for new messages. @internal */
+	_responded = false
+
 	private defaultEphemeral = false
 
 	constructor(client: Client, data: T, defaults: InteractionDefaults) {
@@ -202,6 +205,7 @@ export abstract class BaseInteraction<
 					body: serialized
 				}
 			)) as RESTPatchAPIWebhookWithTokenMessageResult
+			this._responded = true
 			return new Message(this.client, message)
 		}
 		const body = {
@@ -223,6 +227,7 @@ export abstract class BaseInteraction<
 				with_response: true
 			}
 		)) as RESTPostAPIInteractionCallbackWithResponseResult
+		this._responded = true
 		if (!done.resource?.message)
 			throw new Error(
 				`No resource returned for message from interaction callback: ${done.resource}`
@@ -306,6 +311,7 @@ export abstract class BaseInteraction<
 				body
 			}
 		)
+		this._responded = true
 	}
 
 	/**

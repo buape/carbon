@@ -47,6 +47,7 @@ export class BaseComponentInteraction extends BaseInteraction<APIMessageComponen
 			}
 		)
 		this._deferred = true
+		this._responded = true
 	}
 
 	/**
@@ -76,5 +77,6 @@ export class BaseComponentInteraction extends BaseInteraction<APIMessageComponen
 				body
 			}
 		)
+		this._responded = true
 	}
 }

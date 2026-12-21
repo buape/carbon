@@ -55,7 +55,12 @@ export class ModalHandler extends Base {
 			if ((await modal.preCheck(interaction, parsed.data)) !== true)
 				return false
 
-			return await modal.run(interaction, parsed.data)
+			const run = () => modal.run(interaction, parsed.data)
+			const execute = this.client.cooldowns
+				? await this.client.cooldowns.prepare(modal, interaction, run)
+				: run
+			if (!execute) return false
+			return await execute()
 		} catch (error: unknown) {
 			this.client.instrumentation?.emit("carbon.interaction.handler.error", {
 				handler: "modal"

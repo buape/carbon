@@ -93,6 +93,7 @@ export default {
 				"plugins/gateway-events",
 				"plugins/gateway-forwarder",
 				"plugins/linked-roles",
+				"plugins/cooldown",
 				"plugins/client-manager"
 			]
 		},

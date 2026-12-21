@@ -134,6 +134,12 @@ export class ComponentHandler extends Base {
 	): Promise<void> {
 		if ((await component.preCheck(interaction, parsed.data)) !== true) return
 
+		const run = () => component.run(interaction, parsed.data)
+		const execute = this.client.cooldowns
+			? await this.client.cooldowns.prepare(component, interaction, run)
+			: run
+		if (!execute) return
+
 		if (typeof component.ephemeral === "function") {
 			interaction.setDefaultEphemeral(component.ephemeral(interaction))
 		}
@@ -144,7 +150,7 @@ export class ComponentHandler extends Base {
 				: component.defer
 
 		if (shouldDefer) await interaction.defer()
-		await component.run(interaction, parsed.data)
+		await execute()
 	}
 	async handleInteraction(data: APIMessageComponentInteraction) {
 		return this.client.instrumentation

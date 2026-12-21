@@ -179,13 +179,21 @@ export class CommandHandler extends Base {
 			if (shouldDefer) {
 				await interaction.defer()
 			}
-			const preCheckResult = await command.preCheck(interaction)
-			if (preCheckResult !== true) {
+			if ((await command.preCheck(interaction)) !== true) {
 				status = "precheck-failed"
 				return false
 			}
 
-			const result = await command.run(interaction)
+			const run = () => command.run(interaction)
+			const execute = this.client.cooldowns
+				? await this.client.cooldowns.prepare(command, interaction, run)
+				: run
+			if (!execute) {
+				status = "precheck-failed"
+				return false
+			}
+
+			const result = await execute()
 			status = "success"
 			return result
 		} catch (e: unknown) {

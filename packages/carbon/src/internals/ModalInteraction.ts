@@ -46,6 +46,7 @@ export class ModalInteraction extends BaseInteraction<APIModalSubmitInteraction>
 			}
 		)
 		this._deferred = true
+		this._responded = true
 	}
 
 	/**
@@ -72,5 +73,6 @@ export class ModalInteraction extends BaseInteraction<APIModalSubmitInteraction>
 				body
 			}
 		)
+		this._responded = true
 	}
 }

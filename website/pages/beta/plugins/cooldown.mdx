@@ -1,0 +1,89 @@
+---
+title: Cooldowns
+description: Let Carbon handle Discord cooldowns automatically, or set a per-user timer to protect expensive work.
+---
+
+Register `CooldownPlugin` once. Carbon handles cooldowns for commands, buttons, select menus, and modals, including ones registered later. You don't need to pick a duration or maintain a timer for each handler.
+
+```ts
+import { Client } from "@buape/carbon"
+import { CooldownPlugin } from "@buape/carbon/cooldown"
+
+const cooldowns = new CooldownPlugin()
+const client = new Client(options, handlers, [cooldowns])
+```
+
+## Automatic cooldowns
+
+Suppose `/delete-channel` takes a required `channel` option. After checking permissions and getting confirmation, your command calls:
+
+```ts
+const channel = await interaction.options.getChannel("channel", true)
+await channel.delete()
+```
+
+Carbon checks the exact request when it reaches `client.rest`. **No known wait? The request goes through.** If Discord's headers show that deleting channel A needs to wait four seconds, Carbon skips that DELETE and tells the user to retry in four seconds. A DELETE for channel B uses B's own limit, even if both commands were sent from A.
+
+The check happens before the request enters the queue. Code that already ran, including earlier requests and database writes, isn't rolled back. Await your REST calls and let request errors propagate so Carbon can send the retry message. For requests submitted together with `Promise.all`, Carbon reports the longest known wait among the blocked calls.
+
+Webhooks, interaction replies, and follow-ups don't count toward automatic cooldowns. During a bot-global limit, Carbon can skip `run()` for handlers known to use the bot API. With a `routeFilter`, Carbon waits for the actual request to check whether the filter applies. The REST scheduler still handles new limits reported by Discord.
+
+## Override with a per-user timer
+
+Discord can't tell when a report is expensive for your database. Set `cooldown` in milliseconds on the class to limit how often **each user** can run it. This replaces the automatic check for that handler. Other users can still run it.
+
+```ts
+import { Button, type ButtonInteraction, Command, type CommandInteraction } from "@buape/carbon"
+import { loadReport } from "./reports.js"
+
+class ReportCommand extends Command {
+    name = "report"
+    description = "Show your latest report"
+    cooldown = 30_000
+
+    async run(interaction: CommandInteraction) {
+        await interaction.reply(await loadReport(interaction.userId))
+    }
+}
+
+class RefreshButton extends Button {
+    customId = "refresh-report"
+    label = "Refresh"
+    cooldown = 5_000
+
+    async run(interaction: ButtonInteraction) {
+        await interaction.update(await loadReport(interaction.userId))
+    }
+}
+```
+
+Importing `@buape/carbon/cooldown` adds `cooldown` to the TypeScript types for commands, interactive components, and modals across your project. Register the plugin on each client that should enforce cooldowns.
+
+Omit `cooldown` for automatic handling. Set it to `0` to skip both plugin checks.
+
+Your `preCheck` must pass before Carbon starts a timer. Keep expensive work in `run()`. Autocomplete is exempt. Carbon replies privately when possible, edits a pending deferred response with its original visibility, or sends a private follow-up if you already responded.
+
+## Filter routes and customize replies
+
+For example, ignore reads but keep channel deletions. The message callbacks receive the remaining time in milliseconds.
+
+```ts
+const cooldowns = new CooldownPlugin({
+    routeFilter: ({ method }) => method !== "GET",
+    dynamicMessages: ms => `Discord is busy. Retry in ${Math.ceil(ms / 1000)}s.`,
+    devMessages: ms => `Please wait ${Math.ceil(ms / 1000)}s before trying again.`
+})
+```
+
+## Clear cooldown state
+
+```ts
+cooldowns.clearFingerprints("delete-channel") // Forget that this command uses the bot API
+cooldowns.clearCooldowns("refresh-report", userId) // One user's button timer
+cooldowns.clearCooldowns(undefined, userId) // All timers for this user
+cooldowns.clearAll() // All handler history and developer timers
+```
+
+Pass a registered instance for an exact match, or a command name or parsed custom ID key for all matching handlers. Omit the arguments to clear all handler history or all timers. Clearing plugin state never resets Discord limits.
+
+State is local to one client. Use a separate plugin instance per client. Replicas don't share state. For portable automatic tracking, use `interaction.client` and the objects you get from the interaction. On runtimes with `AsyncLocalStorage`, Carbon also tracks calls through a separate reference to the same client. Without it, calls through a separately captured client are outside the interaction's scope.
