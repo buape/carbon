@@ -37,7 +37,7 @@
 		"typescript": "6.0.3",
 		"vitest": "4.1.11"
 	},
-	"packageManager": "pnpm@10.34.9",
+	"packageManager": "pnpm@10.34.10",
 	"engines": {
 		"node": ">=24"
 	},
