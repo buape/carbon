@@ -24,18 +24,18 @@
 		"web:deploy": "pnpm --filter website run build && pnpm --filter website run deploy"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.0",
-		"@changesets/cli": "2.31.0",
+		"@biomejs/biome": "2.6.11",
+		"@changesets/cli": "2.31.1",
 		"@changesets/get-github-info": "0.8.0",
 		"@changesets/types": "7.1.0",
-		"@types/bun": "1.4.2",
-		"@types/node": "26.0.0",
-		"lefthook": "2.1.9",
-		"turbo": "2.9.18",
-		"typedoc": "0.28.19",
+		"@types/bun": "1.5.0",
+		"@types/node": "26.6.12",
+		"lefthook": "2.3.3",
+		"turbo": "2.11.17",
+		"typedoc": "0.28.20",
 		"typedoc-plugin-mdn-links": "5.1.1",
-		"typescript": "7.0.2",
-		"vitest": "4.1.11"
+		"typescript": "7.1.2",
+		"vitest": "4.1.12"
 	},
 	"packageManager": "pnpm@10.34.10",
 	"engines": {
