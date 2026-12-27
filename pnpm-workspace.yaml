@@ -2,11 +2,11 @@ packages:
   - apps/*
   - packages/*
   - website
-onlyBuiltDependencies:
-  - '@biomejs/biome'
-  - '@tailwindcss/oxide'
-  - core-js-pure
-  - esbuild
-  - lefthook
-  - sharp
-  - workerd
+allowBuilds:
+  '@biomejs/biome': true
+  '@tailwindcss/oxide': true
+  core-js-pure: true
+  esbuild: true
+  lefthook: true
+  sharp: true
+  workerd: true
