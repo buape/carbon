@@ -27,7 +27,7 @@
 		"@biomejs/biome": "2.5.0",
 		"@changesets/cli": "2.31.0",
 		"@changesets/get-github-info": "0.8.0",
-		"@changesets/types": "6.1.0",
+		"@changesets/types": "7.1.0",
 		"@types/bun": "1.4.2",
 		"@types/node": "26.0.0",
 		"lefthook": "2.1.9",
