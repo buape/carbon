@@ -32,14 +32,14 @@ jobs:
 
         steps:
             - name: Check out code
-              uses: actions/checkout@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
             - name: Setup
               uses: ./.github/actions/setup
 
             - name: Setup Biome
               if: ${{ matrix.task.run == 'biome ci .' }}
-              uses: biomejs/setup-biome@v2
+              uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2
 
             - name: ${{ matrix.task.name }}
               run: ${{ matrix.task.run }}
