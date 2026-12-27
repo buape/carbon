@@ -34,7 +34,7 @@
 		"turbo": "2.9.18",
 		"typedoc": "0.28.19",
 		"typedoc-plugin-mdn-links": "5.1.1",
-		"typescript": "6.0.3",
+		"typescript": "7.0.2",
 		"vitest": "4.1.11"
 	},
 	"packageManager": "pnpm@10.34.10",
