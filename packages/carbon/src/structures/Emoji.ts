@@ -117,10 +117,8 @@ export class ApplicationEmoji extends BaseEmoji<APIApplicationEmoji> {
 	}
 
 	get rawData(): BrandedDiscordIds<APIApplicationEmoji, EmojiId> {
-		return this._rawData as unknown as BrandedDiscordIds<
-			APIApplicationEmoji,
-			EmojiId
-		>
+		return this._rawData as APIApplicationEmoji &
+			BrandedDiscordIds<APIApplicationEmoji, EmojiId>
 	}
 
 	private setData(data: typeof this._rawData) {
@@ -154,7 +152,7 @@ export class GuildEmoji extends BaseEmoji {
 	}
 
 	get rawData(): BrandedDiscordIds<APIEmoji, EmojiId> {
-		return this._rawData as unknown as BrandedDiscordIds<APIEmoji, EmojiId>
+		return this._rawData as BrandedDiscordIds<APIEmoji, EmojiId>
 	}
 
 	private setData(data: typeof this._rawData) {

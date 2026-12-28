@@ -16,6 +16,7 @@ class ScheduledEventList extends Command {
 	async run(interaction: CommandInteraction): Promise<void> {
 		if (!interaction.guild) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "This command can only be used in a guild.",
 				ephemeral: false
 			})
@@ -25,6 +26,7 @@ class ScheduledEventList extends Command {
 		const events = await interaction.guild.fetchScheduledEvents()
 		if (events.length === 0) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "No scheduled events found.",
 				ephemeral: false
 			})
@@ -49,6 +51,7 @@ class ScheduledEventList extends Command {
 			.join("\n")
 
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			content: `**Scheduled Events (${events.length}):**\n\n${eventList}`,
 			ephemeral: false
 		})
@@ -122,6 +125,7 @@ class ScheduledEventCreate extends Command {
 	async run(interaction: CommandInteraction): Promise<void> {
 		if (!interaction.guild) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "This command can only be used in a guild.",
 				ephemeral: false
 			})
@@ -146,6 +150,7 @@ class ScheduledEventCreate extends Command {
 		const startDate = new Date(startTime)
 		if (Number.isNaN(startDate.getTime())) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content:
 					"Invalid start time format. Please use ISO 8601 format (e.g., 2025-10-10T20:00:00Z).",
 				ephemeral: false
@@ -158,6 +163,7 @@ class ScheduledEventCreate extends Command {
 			endDate = new Date(endTime)
 			if (Number.isNaN(endDate.getTime())) {
 				await interaction.reply({
+					allowedMentions: { parse: [] },
 					content:
 						"Invalid end time format. Please use ISO 8601 format (e.g., 2025-10-10T22:00:00Z).",
 					ephemeral: false
@@ -168,6 +174,7 @@ class ScheduledEventCreate extends Command {
 
 		if ((entityType === 1 || entityType === 2) && !channelId) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "Channel ID is required for Stage Instance and Voice events.",
 				ephemeral: false
 			})
@@ -176,6 +183,7 @@ class ScheduledEventCreate extends Command {
 
 		if (entityType === 3 && !location) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "Location is required for External events.",
 				ephemeral: false
 			})
@@ -203,6 +211,7 @@ class ScheduledEventCreate extends Command {
 			const event = await interaction.guild.createScheduledEvent(eventData)
 
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content:
 					`Successfully created scheduled event **${event.name}**!\n` +
 					`- ID: ${event.id}\n` +
@@ -216,6 +225,7 @@ class ScheduledEventCreate extends Command {
 			})
 		} catch (error) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: `Failed to create scheduled event: ${error}`,
 				ephemeral: false
 			})
@@ -241,6 +251,7 @@ class ScheduledEventDelete extends Command {
 	async run(interaction: CommandInteraction): Promise<void> {
 		if (!interaction.guild) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "This command can only be used in a guild.",
 				ephemeral: false
 			})
@@ -252,11 +263,13 @@ class ScheduledEventDelete extends Command {
 		try {
 			await interaction.guild.deleteScheduledEvent(eventId)
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: `Successfully deleted scheduled event with ID: ${eventId}`,
 				ephemeral: false
 			})
 		} catch (error) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: `Failed to delete scheduled event: ${error}`,
 				ephemeral: false
 			})
@@ -353,6 +366,7 @@ class ScheduledEventEdit extends Command {
 	async run(interaction: CommandInteraction): Promise<void> {
 		if (!interaction.guild) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "This command can only be used in a guild.",
 				ephemeral: false
 			})
@@ -380,6 +394,7 @@ class ScheduledEventEdit extends Command {
 			!location
 		) {
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "You must provide at least one field to edit.",
 				ephemeral: false
 			})
@@ -390,6 +405,7 @@ class ScheduledEventEdit extends Command {
 			const currentEvent = await interaction.guild.fetchScheduledEvent(eventId)
 			if (!currentEvent) {
 				await interaction.reply({
+					allowedMentions: { parse: [] },
 					content: "Scheduled event not found.",
 					ephemeral: false
 				})
@@ -410,6 +426,7 @@ class ScheduledEventEdit extends Command {
 				const startDate = new Date(startTime)
 				if (Number.isNaN(startDate.getTime())) {
 					await interaction.reply({
+						allowedMentions: { parse: [] },
 						content:
 							"Invalid start time format. Please use ISO 8601 format (e.g., 2025-10-10T20:00:00Z).",
 						ephemeral: false
@@ -426,6 +443,7 @@ class ScheduledEventEdit extends Command {
 					const endDate = new Date(endTime)
 					if (Number.isNaN(endDate.getTime())) {
 						await interaction.reply({
+							allowedMentions: { parse: [] },
 							content:
 								"Invalid end time format. Please use ISO 8601 format (e.g., 2025-10-10T22:00:00Z) or 'none' to remove.",
 							ephemeral: false
@@ -462,6 +480,7 @@ class ScheduledEventEdit extends Command {
 			)
 
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content:
 					`Successfully updated scheduled event **${updatedEvent.name}**!\n` +
 					`- ID: ${updatedEvent.id}\n` +
@@ -480,6 +499,7 @@ class ScheduledEventEdit extends Command {
 			if (!(error instanceof Error)) {
 				console.error("Unknown error editing scheduled event:", error)
 				await interaction.reply({
+					allowedMentions: { parse: [] },
 					content:
 						"An unknown error occurred while editing the scheduled event.",
 					ephemeral: false
@@ -487,6 +507,7 @@ class ScheduledEventEdit extends Command {
 				return
 			}
 			await interaction.reply({
+				allowedMentions: { parse: [] },
 				content: `Failed to edit scheduled event: ${error.message}`,
 				ephemeral: false
 			})

@@ -16,6 +16,7 @@ export default class ButtonCommand extends Command {
 
 	async run(interaction: CommandInteraction) {
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			content: "Look at this button!",
 			components: [new Row([new ClickMeButton(), new DocsButton()])]
 		})

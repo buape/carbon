@@ -5,13 +5,12 @@ import {
 	ComponentType
 } from "discord-api-types/v10"
 import { describe, expect, test, vi } from "vitest"
-import { CacheManager } from "../src/cache/CacheManager.js"
 import { Client } from "../src/classes/Client.js"
 import {
 	ChannelCreateListener,
 	ChannelDeleteListener,
 	ChannelUpdateListener
-} from "../src/classes/Listener.js"
+} from "../src/classes/listeners/Channel.js"
 import { channelFactory } from "../src/functions/channelFactory.js"
 import { ComponentHandler } from "../src/internals/ComponentHandler.js"
 import { LinkedRoles } from "../src/plugins/linked-roles/LinkedRoles.js"
@@ -21,11 +20,10 @@ import { GuildTextChannel } from "../src/structures/GuildTextChannel.js"
 
 vi.mock("../src/plugins/paginator/index.js", () => ({}))
 
-const unknownChannel = {
-	id: "unknown",
-	type: 999,
-	guild_id: "guild"
-} as unknown as APIChannel
+// Discord can send channel types that the installed API types don't know yet.
+const unknownChannel: APIChannel = JSON.parse(
+	'{"id":"unknown","type":999,"guild_id":"guild"}'
+)
 const knownChannel = {
 	id: "known",
 	type: ChannelType.GuildText,
@@ -33,12 +31,23 @@ const knownChannel = {
 	name: "general"
 } as APIChannel
 
-function createClient() {
-	return {
-		cache: CacheManager.disabled(),
-		rest: { get: vi.fn() },
-		logger: { error: vi.fn(), warn: vi.fn() }
-	} as unknown as Client
+const createClient = () => {
+	const client = new Client(
+		{
+			baseUrl: "https://example.com",
+			clientId: "123",
+			clientSecret: "unused",
+			publicKey: "unused",
+			token: "unused",
+			disableDeployRoute: true,
+			logger: { error: vi.fn(), warn: vi.fn() }
+		},
+		{}
+	)
+	vi.spyOn(client.rest, "get").mockRejectedValue(
+		new Error("Unexpected REST request")
+	)
+	return client
 }
 
 describe("unknown Discord types", () => {
@@ -87,14 +96,10 @@ describe("unknown Discord types", () => {
 	test("single-channel fetches tolerate unknown types from REST and cache", async () => {
 		const client = createClient()
 		vi.mocked(client.rest.get).mockResolvedValue(unknownChannel)
-		expect(
-			await Client.prototype.fetchChannel.call(client, "unknown")
-		).toBeUndefined()
+		expect(await client.fetchChannel("unknown")).toBeUndefined()
 		vi.spyOn(client.cache.channels, "get").mockResolvedValue(unknownChannel)
 		vi.mocked(client.rest.get).mockClear()
-		expect(
-			await Client.prototype.fetchChannel.call(client, "unknown")
-		).toBeUndefined()
+		expect(await client.fetchChannel("unknown")).toBeUndefined()
 		expect(client.rest.get).not.toHaveBeenCalled()
 	})
 
@@ -118,10 +123,9 @@ describe("unknown Discord types", () => {
 	test("unknown component types are ignored while unregistered known components still report errors", async () => {
 		const client = createClient()
 		const handler = new ComponentHandler(client)
-		const data = {
-			data: { component_type: 999, custom_id: "unknown" },
-			message: { id: "message", channel_id: "channel" }
-		} as unknown as APIMessageComponentInteraction
+		const data: APIMessageComponentInteraction = JSON.parse(
+			'{"data":{"component_type":999,"custom_id":"unknown"},"message":{"id":"message","channel_id":"channel"}}'
+		)
 		await handler.handleInteraction(data)
 		expect(client.logger.error).not.toHaveBeenCalled()
 		await expect(

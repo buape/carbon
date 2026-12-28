@@ -1,6 +1,6 @@
 import type { GatewayVoiceStateUpdateDispatchData } from "discord-api-types/v10"
 import type { Client } from "../../classes/Client.js"
-import { VoiceStateUpdateListener } from "../../classes/Listener.js"
+import { VoiceStateUpdateListener } from "../../classes/listeners/Voice.js"
 import type { ListenerEventData } from "../../types/index.js"
 import type { VoicePlugin } from "./VoicePlugin.js"
 

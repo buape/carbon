@@ -8,6 +8,7 @@ export default class EmojiCommand extends Command {
 	async run(interaction: CommandInteraction) {
 		const emoji = await interaction.client.emoji.getByName("carbon")
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			content: `${emoji ?? "No emoji found"}`
 		})
 	}

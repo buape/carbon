@@ -1,5 +1,5 @@
 import Bun from "bun"
-import type { Client } from "../../index.js"
+import type { Client } from "../../classes/Client.js"
 import type { ClientManager } from "../../plugins/client-manager/ClientManager.js"
 import { createHandler } from "../fetch/index.js"
 
@@ -15,10 +15,10 @@ export type ServerOptions =
  * @param options Additional options for the server
  * @returns The Bun.Server instance
  */
-export function createServer(
+export const createServer = (
 	client: Client | ClientManager,
 	options: ServerOptions
-): Server {
+): Server => {
 	const fetch = createHandler(client)
 
 	if ("unix" in options && options.unix !== undefined) {

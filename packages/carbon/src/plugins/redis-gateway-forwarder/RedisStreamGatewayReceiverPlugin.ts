@@ -1,6 +1,7 @@
 import { Plugin } from "../../abstracts/Plugin.js"
 import type { Client } from "../../classes/Client.js"
 import type { ListenerEventType } from "../../types/index.js"
+import { defaultLogger } from "../../utils/logger.js"
 import type { RedisStreamClient } from "./types.js"
 
 export interface RedisStreamGatewayReceiverPluginOptions {
@@ -25,15 +26,9 @@ export interface RedisStreamGatewayReceiverPluginOptions {
 	 */
 	streamKeyPrefix?: string
 	/**
-	 * How long each `XREADGROUP` blocks waiting for new entries, in ms. This
-	 * is a real blocking wait, not a poll — Redis holds the connection open
-	 * and replies the instant an entry lands on any watched stream (or when
-	 * `blockMs` elapses with nothing new), so there's no busy looping while
-	 * traffic is flowing. The bound only matters for two edge cases: noticing
-	 * a stream `registerClient`'d during a total lull with zero events across
-	 * every other watched stream, and pacing the periodic `XAUTOCLAIM` sweep
-	 * (see `autoclaimIntervalMs`) — both of which are naturally rare since a
-	 * live gateway connection is rarely fully silent.
+	 * Maximum time Redis waits for an entry on any watched stream, in ms.
+	 * During idle periods, the timeout lets the loop pick up newly registered
+	 * streams and run the periodic `XAUTOCLAIM` sweep.
 	 *
 	 * @default 5000
 	 */
@@ -81,9 +76,7 @@ export interface RedisStreamGatewayReceiverPluginOptions {
 	) => void
 }
 
-// Only used when there is nothing to wait on yet (no client has registered a
-// stream at all) — there's no backoff timer or blocking read to compute a
-// precise wake time from, so this is a genuine, if rare, poll.
+// Poll interval while waiting for a client to register a stream.
 const idlePollMs = 1000
 const minBackoffWaitMs = 25
 const baseBackoffMs = 200
@@ -165,9 +158,8 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 		const streamKey = `${this.options.streamKeyPrefix}:${client.clientId}`
 		this.watchedStreams.set(client.clientId, { client, streamKey })
 
-		const xgroup = this.bindCommand(this.options.redis, "xgroup")
 		try {
-			await xgroup(
+			await this.options.redis.xgroup(
 				"CREATE",
 				streamKey,
 				this.options.consumerGroup,
@@ -188,9 +180,8 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 	}
 
 	/**
-	 * Stops watching a client's stream. Deliberately does not destroy the
-	 * consumer group or delete the stream — a disabled-then-re-enabled client
-	 * should resume from anything still pending, not lose it.
+	 * Stops watching a client's stream. The stream and consumer group remain
+	 * available for the client to resume pending entries after registering again.
 	 */
 	detach(clientId: string): void {
 		this.watchedStreams.delete(clientId)
@@ -198,9 +189,8 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 
 	/**
 	 * Signals the read loop to stop after its current blocking call returns
-	 * (up to `blockMs`). Does not touch the injected connections — the caller
-	 * owns their lifecycle and can disconnect `blockingRedis` itself right
-	 * after calling `stop()` for a faster shutdown.
+	 * (up to `blockMs`). The caller owns the Redis connections and can
+	 * disconnect `blockingRedis` after calling `stop()` for a faster shutdown.
 	 */
 	stop(): void {
 		this.stopRequested = true
@@ -211,17 +201,6 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 			watchedStreamCount: this.watchedStreams.size,
 			...this.metrics
 		}
-	}
-
-	private bindCommand(
-		client: RedisStreamClient,
-		name: "xgroup" | "xack" | "xautoclaim" | "xreadgroup"
-	): (...args: (string | number)[]) => Promise<unknown> {
-		return (
-			client[name] as unknown as (
-				...args: (string | number)[]
-			) => Promise<unknown>
-		).bind(client)
 	}
 
 	private isBackedOff(streamKey: string): boolean {
@@ -315,12 +294,8 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 	private async drainPending(
 		watched: Array<{ streamKey: string }>
 	): Promise<void> {
-		const xreadgroup = this.bindCommand(
-			this.options.blockingRedis,
-			"xreadgroup"
-		)
 		const streamKeys = watched.map((entry) => entry.streamKey)
-		const result = (await xreadgroup(
+		const result = (await this.options.blockingRedis.xreadgroup(
 			"GROUP",
 			this.options.consumerGroup,
 			this.options.consumerName,
@@ -339,19 +314,15 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 	private async readNewEntries(
 		watched: Array<{ streamKey: string }>
 	): Promise<void> {
-		const xreadgroup = this.bindCommand(
-			this.options.blockingRedis,
-			"xreadgroup"
-		)
 		const streamKeys = watched.map((entry) => entry.streamKey)
-		const result = (await xreadgroup(
+		const result = (await this.options.blockingRedis.xreadgroup(
 			"GROUP",
 			this.options.consumerGroup,
 			this.options.consumerName,
-			"BLOCK",
-			this.options.blockMs,
 			"COUNT",
 			this.options.batchCount,
+			"BLOCK",
+			this.options.blockMs,
 			"STREAMS",
 			...streamKeys,
 			...streamKeys.map(() => ">")
@@ -377,8 +348,7 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 
 			for (const [id, fields] of entries) {
 				if (!fields || fields.length === 0) {
-					// Entry data is gone (e.g. trimmed by MAXLEN) but still pending;
-					// nothing left to deliver, so just clear it from the PEL.
+					// Acknowledge trimmed entries to clear them from the pending list.
 					await this.ack(streamKey, id)
 					continue
 				}
@@ -442,19 +412,20 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 	private async runAutoclaimSweep(
 		watched: Array<{ streamKey: string }>
 	): Promise<void> {
-		const xautoclaim = this.bindCommand(this.options.redis, "xautoclaim")
 		for (const { streamKey } of watched) {
 			let cursor = "0-0"
 			for (let page = 0; page < autoclaimMaxPages; page += 1) {
-				const result = (await xautoclaim(
-					streamKey,
-					this.options.consumerGroup,
-					this.options.consumerName,
-					this.options.autoclaimMinIdleMs,
-					cursor,
-					"COUNT",
-					this.options.batchCount
-				).catch(() => null)) as
+				const result = (await this.options.redis
+					.xautoclaim(
+						streamKey,
+						this.options.consumerGroup,
+						this.options.consumerName,
+						this.options.autoclaimMinIdleMs,
+						cursor,
+						"COUNT",
+						this.options.batchCount
+					)
+					.catch(() => null)) as
 					| [string, [id: string, fields: string[] | null][], string[]?]
 					| null
 				if (!result) break
@@ -472,7 +443,14 @@ export class RedisStreamGatewayReceiverPlugin extends Plugin {
 	}
 
 	private async ack(streamKey: string, id: string): Promise<void> {
-		const xack = this.bindCommand(this.options.redis, "xack")
-		await xack(streamKey, this.options.consumerGroup, id).catch(() => {})
+		try {
+			await this.options.redis.xack(streamKey, this.options.consumerGroup, id)
+		} catch (error) {
+			defaultLogger.warn("Failed to acknowledge Redis gateway entry", {
+				streamKey,
+				id,
+				error
+			})
+		}
 	}
 }

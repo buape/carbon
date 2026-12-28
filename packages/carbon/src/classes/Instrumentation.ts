@@ -73,15 +73,16 @@ export class Instrumentation {
 		this.dispatchEvent({ type: "operation.start", operation })
 
 		let callbackPromise: Promise<T> | undefined
-		let next = () => (callbackPromise ??= Promise.resolve().then(callback))
-		for (const middleware of [...this.middlewares].reverse()) {
-			const currentNext = next
-			let middlewarePromise: Promise<T> | undefined
-			next = () =>
-				(middlewarePromise ??= Promise.resolve(
-					middleware(operation, currentNext)
-				))
-		}
+		const next = [...this.middlewares].reduceRight(
+			(nextMiddleware, middleware) => {
+				let middlewarePromise: Promise<T> | undefined
+				return () =>
+					(middlewarePromise ??= Promise.resolve(
+						middleware(operation, nextMiddleware)
+					))
+			},
+			() => (callbackPromise ??= Promise.resolve().then(callback))
+		)
 
 		try {
 			const result = await next()

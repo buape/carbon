@@ -89,7 +89,7 @@ export default class PingCommand extends Command {
 
 Components are automatically registered when they are used in a message. The registration happens when you use the component in a message, either through `reply`, `followUp`, or any other method that sends a message with components.
 
-**Important:** This automatic registration only persists components for the current session. If the bot restarts, components registered this way will no longer be handled. This method is primarily an internal mechanism and should generally **not** be relied upon for persistent components. Prefer global or command-specific registration for components that need to respond to interactions after potential restarts.
+Automatic registration is an internal mechanism that lasts for the current bot session. Use global or command-specific registration for components that need to respond after a restart.
 
 ## Custom ID System
 

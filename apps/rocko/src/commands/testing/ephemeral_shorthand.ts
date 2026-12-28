@@ -6,6 +6,7 @@ export default class EphemeralCommand extends Command {
 
 	async run(interaction: CommandInteraction) {
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			content: "Ephemeral shorthand test",
 			ephemeral: true
 		})

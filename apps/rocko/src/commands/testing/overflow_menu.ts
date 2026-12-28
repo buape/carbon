@@ -21,6 +21,7 @@ class DefaultAction extends MenuActionItem {
 
 	async run(interaction: MenuActionItemInteraction) {
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			content: `You clicked "${this.label}".`,
 			ephemeral: true
 		})
@@ -65,6 +66,7 @@ export default class OverflowMenuCommand extends Command {
 		)
 
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			components: interaction.options.getBoolean("section")
 				? [new Section([text], menu)]
 				: [text, new Row([menu])],

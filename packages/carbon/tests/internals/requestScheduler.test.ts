@@ -14,10 +14,13 @@ type TestRequest = {
 
 const createScheduler = () =>
 	new RequestScheduler<TestRequest>({
-		lanes: {
-			critical: { weight: 1, maxQueueSize: 100, staleAfterMs: 100 },
-			standard: { weight: 1, maxQueueSize: 100, staleAfterMs: 100 },
-			background: { weight: 1, maxQueueSize: 100, staleAfterMs: 100 }
+		runtimeProfile: "serverless",
+		scheduler: {
+			lanes: {
+				critical: { weight: 1, maxQueueSize: 100, staleAfterMs: 100 },
+				standard: { weight: 1, maxQueueSize: 100, staleAfterMs: 100 },
+				background: { weight: 1, maxQueueSize: 100, staleAfterMs: 100 }
+			}
 		}
 	})
 

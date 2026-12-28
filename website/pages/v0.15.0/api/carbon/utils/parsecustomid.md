@@ -13,7 +13,7 @@ const parseCustomId: (id: string): ComponentParserResult => {
 
 	if (!key) throw new Error(`Invalid component ID: ${id}`)
 
-	// If there's no data after the key, return empty data object
+	// Return an empty data object for a bare key or an empty data segment
 	if (!rawData) {
 		return { key, data: {} }
 	}

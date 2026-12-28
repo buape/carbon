@@ -30,7 +30,6 @@ import {
 import { Base } from "../abstracts/Base.js"
 import type { Client } from "../classes/Client.js"
 import { DiscordError } from "../errors/DiscordError.js"
-import { channelFactory } from "../functions/channelFactory.js"
 import type { AnyChannel, ChannelTypeMap } from "../types/channels.js"
 import type {
 	ApplicationId,
@@ -51,14 +50,14 @@ import type {
 import { buildCDNUrl, type CDNUrlOptions } from "../utils/index.js"
 import { GuildEmoji } from "./Emoji.js"
 import { GuildMember } from "./GuildMember.js"
-import {
+import type {
 	GuildScheduledEvent,
-	type GuildScheduledEventCreateData
+	GuildScheduledEventCreateData
 } from "./GuildScheduledEvent.js"
-import { GuildThreadChannel } from "./GuildThreadChannel.js"
-import { Message } from "./Message.js"
+import type { GuildThreadChannel } from "./GuildThreadChannel.js"
+import type { Message } from "./Message.js"
 import { Role } from "./Role.js"
-import { ThreadMember } from "./ThreadMember.js"
+import type { ThreadMember } from "./ThreadMember.js"
 
 export class Guild<IsPartial extends boolean = false> extends Base {
 	constructor(
@@ -105,8 +104,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 	readonly id: GuildId
 
 	/**
-	 * Whether the guild is a partial guild (meaning it does not have all the data).
-	 * If this is true, you should use {@link Guild.fetch} to get the full data of the guild.
+	 * Whether the guild is partial. Use {@link Guild.fetch} to load the full data.
 	 */
 	get partial(): IfPartial<IsPartial, false, true> {
 		return (this._rawData === null) as never
@@ -624,6 +622,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 		)) as APIChannel
 		await this.client.cache.channels.set(channel.id, channel)
 
+		const { channelFactory } = await import("../functions/channelFactory.js")
 		return channelFactory(this.client, channel)
 	}
 
@@ -785,6 +784,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 				this.client.cache.channels.set(channel.id, channel)
 			)
 		)
+		const { channelFactory } = await import("../functions/channelFactory.js")
 		const channelObjects = channels.flatMap((channel) => {
 			const parsed = channelFactory(this.client, channel)
 			return parsed ? [parsed] : []
@@ -875,6 +875,12 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 		)) as RESTGetAPIGuildMessagesSearchResult
 
 		if ("messages" in result) {
+			const [{ Message }, { GuildThreadChannel }, { ThreadMember }] =
+				await Promise.all([
+					import("./Message.js"),
+					import("./GuildThreadChannel.js"),
+					import("./ThreadMember.js")
+				])
 			return {
 				...result,
 				messages: result.messages.map((messages) =>
@@ -969,6 +975,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 			withUserCount ? { with_user_count: "true" } : undefined
 		)) as APIGuildScheduledEvent[]
 
+		const { GuildScheduledEvent } = await import("./GuildScheduledEvent.js")
 		return scheduledEvents.map(
 			(event) => new GuildScheduledEvent(this.client, event, this.id)
 		)
@@ -987,6 +994,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 		force: boolean = false
 	): Promise<GuildScheduledEvent<false> | null> {
 		try {
+			const { GuildScheduledEvent } = await import("./GuildScheduledEvent.js")
 			const key = `${this.id}:${eventId}`
 			const cached = force
 				? undefined
@@ -1032,6 +1040,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 			}
 		)) as APIGuildScheduledEvent
 
+		const { GuildScheduledEvent } = await import("./GuildScheduledEvent.js")
 		return new GuildScheduledEvent(this.client, scheduledEvent, this.id)
 	}
 
@@ -1064,6 +1073,7 @@ export class Guild<IsPartial extends boolean = false> extends Base {
 			{ body }
 		)) as APIGuildScheduledEvent
 
+		const { GuildScheduledEvent } = await import("./GuildScheduledEvent.js")
 		return new GuildScheduledEvent(this.client, scheduledEvent, this.id)
 	}
 

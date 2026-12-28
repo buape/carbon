@@ -7,7 +7,7 @@ const exec = promisify(execAsync)
  * Get the latest version of an npm package
  * @param name The name of the package to get the version of
  */
-export const getLatestNpmPackageVersion = async (name: string) => {
+const getLatestNpmPackageVersion = async (name: string) => {
 	const response = await exec(`npm show "${name}" dist-tags.latest`)
 	return response.stdout.trim()
 }
@@ -17,7 +17,7 @@ export const getLatestNpmPackageVersion = async (name: string) => {
  * @param name The name of the package to get the version of
  * @param dist The pinned version of the package
  */
-export const getPinnedNpmPackageVersion = async (
+const getPinnedNpmPackageVersion = async (
 	name: string,
 	dist: string | number
 ) => {
@@ -33,10 +33,7 @@ export const getPinnedNpmPackageVersion = async (
  * @param name The name of the package to get the version of
  * @param dist The pinned version of the package (optional)
  */
-export const getNpmPackageVersion = async (
-	name: string,
-	dist?: string | number
-) => {
+const getNpmPackageVersion = async (name: string, dist?: string | number) => {
 	if (dist) return getPinnedNpmPackageVersion(name, dist)
 	return getLatestNpmPackageVersion(name)
 }

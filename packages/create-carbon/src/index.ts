@@ -1,15 +1,13 @@
 #! /usr/bin/env node
 
+import { statSync } from "node:fs"
 import * as p from "@clack/prompts"
 import { type Runtime, runtimes } from "./runtimes.js"
-import { doesDirectoryExist } from "./tools/fileSystem.js"
 import {
 	getPackageManager,
 	runPackageManagerCommand
 } from "./tools/packageManager.js"
 import { processTemplate } from "./tools/templateProcessor.js"
-
-// ================================================ Intro ================================================
 
 p.intro("Welcome to Carbon!")
 
@@ -20,8 +18,12 @@ const name = await p.text({
 		if (!value) return "You must provide a project name!"
 		if (!value.match(/^[a-z0-9-_]+$/))
 			return "Your project name can only contain lowercase letters, numbers, dashes, and underscores!"
-		if (doesDirectoryExist(value))
-			return "A directory with that name already exists!"
+		try {
+			if (statSync(value).isDirectory())
+				return "A directory with that name already exists!"
+		} catch {
+			return
+		}
 	}
 })
 if (p.isCancel(name)) {
@@ -88,8 +90,6 @@ if (p.isCancel(linkedRoles)) {
 }
 const addLinkedRoles = linkedRoles as boolean
 
-// ================================================ Create Project ================================================
-
 p.log.step("Creating project...")
 const packageManager = getPackageManager()
 await processTemplate({
@@ -100,8 +100,6 @@ await processTemplate({
 	plugins: { linkedRoles: addLinkedRoles, gateway }
 })
 p.log.success("Project created")
-
-// ================================================ Install Dependencies ================================================
 
 const doInstall =
 	selectedRuntime === "deno"
@@ -121,5 +119,4 @@ if (doInstall === true) {
 	p.log.success("Dependencies installed")
 }
 
-// ================================================ Done ================================================
 p.outro("Done!")

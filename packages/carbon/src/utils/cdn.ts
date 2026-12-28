@@ -30,11 +30,11 @@ export interface CDNUrlOptions {
  * @param options Optional format and size parameters
  * @returns The complete CDN URL or null if hash is not provided
  */
-export function buildCDNUrl(
+export const buildCDNUrl = (
 	baseUrl: string,
 	hash: string | null | undefined,
 	options: CDNUrlOptions = {}
-): string | null {
+): string | null => {
 	if (!hash) return null
 
 	const format = options.format ?? "png"

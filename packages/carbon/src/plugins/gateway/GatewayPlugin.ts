@@ -2,12 +2,13 @@ import { EventEmitter } from "node:events"
 import type { GatewayDispatchPayload } from "discord-api-types/v10"
 import { Plugin } from "../../abstracts/Plugin.js"
 import type { Client } from "../../classes/Client.js"
+import { InteractionCreateListener } from "../../classes/listeners/Application.js"
+import { ListenerEvent, type ListenerEventData } from "../../types/listeners.js"
 import type {
 	ListenerEventRawData,
 	ListenerEventType
 } from "../../types/index.js"
 import { BabyCache } from "./BabyCache.js"
-import { InteractionEventListener } from "./InteractionEventListener.js"
 import {
 	type APIGatewayBotInfo,
 	fatalGatewayCloseCodes,
@@ -44,9 +45,40 @@ import { GatewayRateLimit } from "./utils/rateLimit.js"
 const textDecoder = new TextDecoder()
 const socketOpenState = 1
 
+class InteractionEventListener extends InteractionCreateListener {
+	readonly type = ListenerEvent.InteractionCreate
+
+	async handle(data: ListenerEventData[this["type"]], client: Client) {
+		await client.handleInteraction(data, {})
+	}
+}
+
+type GatewayClient = Pick<Client, "shardId" | "totalShards"> & {
+	options: Pick<Client["options"], "token">
+	instrumentation: Pick<Client["instrumentation"], "run" | "emit">
+	registerListener(listener: InteractionEventListener): void
+}
+
+type GatewayClientBridge = GatewayClient & {
+	clientId: Client["options"]["clientId"]
+	eventHandler: {
+		handleEvent(
+			data: ListenerEventRawData[ListenerEventType] & {
+				clientId: GatewayClientBridge["clientId"]
+			},
+			type: ListenerEventType
+		): boolean
+	}
+}
+
 export class GatewayPlugin extends Plugin {
 	readonly id = "gateway"
 	protected client?: Client
+	private clientBridge?: GatewayClientBridge
+
+	private get activeClient() {
+		return this.client ?? this.clientBridge
+	}
 	readonly options: GatewayPluginOptions
 	protected state: GatewayState
 	protected ws: GatewayWebSocketLike | null = null
@@ -97,7 +129,7 @@ export class GatewayPlugin extends Plugin {
 
 		this.monitor.on("metrics", (metrics: ConnectionMetrics) => {
 			this.emitter.emit("metrics", metrics)
-			this.client?.instrumentation.emit("carbon.gateway.metrics", {
+			this.activeClient?.instrumentation.emit("carbon.gateway.metrics", {
 				latency_ms: metrics.latency,
 				uptime_ms: metrics.uptime,
 				reconnects: metrics.reconnects,
@@ -131,7 +163,17 @@ export class GatewayPlugin extends Plugin {
 	 */
 	public async registerClient(client: Client): Promise<void> {
 		this.client = client
+		await this.startGateway(client)
+	}
 
+	protected async registerClientBridge(
+		client: GatewayClientBridge
+	): Promise<void> {
+		this.clientBridge = client
+		await this.startGateway(client)
+	}
+
+	private async startGateway(client: GatewayClient): Promise<void> {
 		if (!this.gatewayInfo) {
 			this.gatewayInfo = await client.instrumentation.run(
 				"discord.gateway.discover",
@@ -166,7 +208,7 @@ export class GatewayPlugin extends Plugin {
 		}
 
 		if (this.options.autoInteractions) {
-			this.client.registerListener(new InteractionEventListener())
+			this.activeClient?.registerListener(new InteractionEventListener())
 		}
 
 		this.shouldReconnect = true
@@ -411,11 +453,12 @@ export class GatewayPlugin extends Plugin {
 	 * Sends a RESUME payload using cached session_id and latest sequence.
 	 */
 	protected resume(): void {
-		if (!this.client || !this.state.sessionId || this.sequence === null) {
+		const client = this.activeClient
+		if (!client || !this.state.sessionId || this.sequence === null) {
 			return
 		}
 		const payload = createResumePayload({
-			token: this.client.options.token,
+			token: client.options.token,
 			sessionId: this.state.sessionId,
 			sequence: this.sequence
 		})
@@ -452,7 +495,7 @@ export class GatewayPlugin extends Plugin {
 
 		this.ws.send(encodedPayload)
 		this.monitor.recordMessageSent()
-		this.client?.instrumentation.emit("carbon.gateway.send", {
+		this.activeClient?.instrumentation.emit("carbon.gateway.send", {
 			opcode: payload.op,
 			payload_bytes: payloadSize
 		})
@@ -470,11 +513,12 @@ export class GatewayPlugin extends Plugin {
 	 * Sends an IDENTIFY payload for a fresh gateway session.
 	 */
 	protected identify(): void {
-		if (!this.client) {
+		const client = this.activeClient
+		if (!client) {
 			return
 		}
 		const payload = createIdentifyPayload({
-			token: this.client.options.token,
+			token: client.options.token,
 			intents: this.options.intents,
 			properties: {
 				os:
@@ -584,11 +628,14 @@ export class GatewayPlugin extends Plugin {
 		const previous = this.connectionState.kind
 		this.connectionState = state
 		if (previous !== state.kind) {
-			this.client?.instrumentation.emit("carbon.gateway.connection.state", {
-				previous_state: previous,
-				state: state.kind,
-				reconnect: state.kind === "reconnecting"
-			})
+			this.activeClient?.instrumentation.emit(
+				"carbon.gateway.connection.state",
+				{
+					previous_state: previous,
+					state: state.kind,
+					reconnect: state.kind === "reconnecting"
+				}
+			)
 		}
 	}
 
@@ -790,7 +837,7 @@ export class GatewayPlugin extends Plugin {
 	 */
 	private handleDispatch(payload: GatewayDispatchPayload): void {
 		const type = payload.t as ListenerEventType
-		this.client?.instrumentation.emit("carbon.gateway.dispatch", {
+		this.activeClient?.instrumentation.emit("carbon.gateway.dispatch", {
 			event_type: type
 		})
 		if (!listenerEvents.has(type)) {
@@ -816,7 +863,7 @@ export class GatewayPlugin extends Plugin {
 			this.consecutiveResumeFailures = 0
 		}
 
-		if (!this.client) {
+		if (!this.activeClient) {
 			return
 		}
 
@@ -842,13 +889,7 @@ export class GatewayPlugin extends Plugin {
 					available: true,
 					lastEvent: Date.now()
 				})
-				this.client.eventHandler.handleEvent(
-					{
-						...guildCreateData,
-						clientId: this.client.clientId
-					},
-					"GUILD_AVAILABLE"
-				)
+				this.dispatchEvent(guildCreateData, "GUILD_AVAILABLE")
 				return
 			}
 		}
@@ -861,13 +902,7 @@ export class GatewayPlugin extends Plugin {
 					available: false,
 					lastEvent: Date.now()
 				})
-				this.client.eventHandler.handleEvent(
-					{
-						...guildDeleteData,
-						clientId: this.client.clientId
-					},
-					"GUILD_UNAVAILABLE"
-				)
+				this.dispatchEvent(guildDeleteData, "GUILD_UNAVAILABLE")
 				return
 			}
 
@@ -876,10 +911,24 @@ export class GatewayPlugin extends Plugin {
 			}
 		}
 
-		this.client.eventHandler.handleEvent(
-			{ ...payload.d, clientId: this.client.clientId },
-			type
-		)
+		this.dispatchEvent(payload.d, type)
+	}
+
+	private dispatchEvent(
+		data: GatewayDispatchPayload["d"],
+		type: ListenerEventType
+	): void {
+		if (this.client) {
+			this.client.eventHandler.handleEvent(
+				{ ...data, clientId: this.client.clientId },
+				type
+			)
+		} else if (this.clientBridge) {
+			this.clientBridge.eventHandler.handleEvent(
+				{ ...data, clientId: this.clientBridge.clientId },
+				type
+			)
+		}
 	}
 
 	/**

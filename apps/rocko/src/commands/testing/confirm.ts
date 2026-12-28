@@ -17,11 +17,13 @@ export default class ConfirmCommand extends Command {
 		if (done.success) {
 			await interaction.message?.disableAllButtons()
 			interaction.followUp({
+				allowedMentions: { parse: [] },
 				content: `Confirmed: ${done.customId}`
 			})
 		} else {
 			await interaction.message?.disableAllButtons()
 			interaction.followUp({
+				allowedMentions: { parse: [] },
 				content: done.reason
 			})
 		}

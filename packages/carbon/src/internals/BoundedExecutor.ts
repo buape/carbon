@@ -1,4 +1,4 @@
-export function createBoundedExecutor<T>({
+export const createBoundedExecutor = <T>({
 	concurrency,
 	run,
 	getQueuedAt
@@ -6,7 +6,7 @@ export function createBoundedExecutor<T>({
 	concurrency: number
 	run: (task: T) => Promise<void>
 	getQueuedAt?: (task: T) => number | undefined
-}) {
+}) => {
 	const queue: T[] = []
 	let inFlight = 0
 	const idleWaiters: Array<() => void> = []

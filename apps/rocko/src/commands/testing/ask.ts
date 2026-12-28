@@ -99,7 +99,10 @@ export default class AskCommand extends Command {
 			const response = await responsePromise
 
 			// Send the response
-			await interaction.followUp(`You said your favorite color is: ${response}`)
+			await interaction.followUp({
+				content: `You said your favorite color is: ${response}`,
+				allowedMentions: { parse: [] }
+			})
 		} finally {
 			// Remove the handler from listeners
 			const index = interaction.client.listeners.indexOf(handler)

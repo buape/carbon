@@ -1,15 +1,14 @@
-import { ComponentType } from "discord-api-types/v10"
-import { Base } from "../abstracts/Base.js"
 import {
-	type AnyChannel,
 	type APIInteractionDataResolved,
 	type APIModalSubmitInteraction,
-	type Client,
-	type ResolvedFile,
-	Role,
-	User
-} from "../index.js"
-import type { ChannelId, GuildId } from "../types/index.js"
+	ComponentType
+} from "discord-api-types/v10"
+import { Base } from "../abstracts/Base.js"
+import type { Client } from "../classes/Client.js"
+import { Role } from "../structures/Role.js"
+import { User } from "../structures/User.js"
+import type { AnyChannel } from "../types/channels.js"
+import type { ChannelId, GuildId, ResolvedFile } from "../types/index.js"
 
 /**
  * This class is used to parse the fields of a modal submit interaction.

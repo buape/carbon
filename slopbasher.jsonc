@@ -1,0 +1,15 @@
+{
+	"$schema": "./node_modules/slopbasher/schema.json",
+	"overrides": [
+		{
+			"files": [
+				"packages/create-carbon/src/tools/npmHelpers.ts",
+				"packages/create-carbon/src/tools/packageManager.ts",
+				"packages/create-carbon/src/tools/templateProcessor.ts"
+			],
+			"rules": {
+				"imports/no-single-use-export": "off"
+			}
+		}
+	]
+}

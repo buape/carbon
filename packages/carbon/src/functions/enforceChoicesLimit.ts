@@ -2,9 +2,9 @@
 import type { APIApplicationCommandBasicOption } from "discord-api-types/v10"
 import { defaultLogger } from "../utils/logger.js"
 
-export function enforceChoicesLimit(
+export const enforceChoicesLimit = (
 	options?: APIApplicationCommandBasicOption[]
-): APIApplicationCommandBasicOption[] | undefined {
+): APIApplicationCommandBasicOption[] | undefined => {
 	if (!options) return options
 	return options.map((option) => {
 		const newOption: APIApplicationCommandBasicOption & {

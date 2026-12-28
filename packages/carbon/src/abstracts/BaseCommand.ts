@@ -1,25 +1,23 @@
 import {
 	ApplicationCommandType,
+	ApplicationIntegrationType,
 	type EntryPointCommandHandlerType,
+	InteractionContextType,
 	type RESTPostAPIApplicationCommandsJSONBody,
 	type RESTPostAPIChatInputApplicationCommandsJSONBody
 } from "discord-api-types/v10"
 import type { Client } from "../classes/Client.js"
-import {
-	ApplicationIntegrationType,
-	type ArrayOrSingle,
-	type BaseMessageInteractiveComponent,
-	type CommandMiddleware,
-	type ConditionalCommandOption,
-	InteractionContextType,
-	type Permission
-} from "../index.js"
+import type { Permission } from "../permissions.js"
+import type { CommandMiddleware } from "../types/commandMiddleware.js"
 import type {
 	ApplicationCommandId,
+	ArrayOrSingle,
 	BrandedAPIApplicationCommand,
+	ConditionalCommandOption,
 	GuildId,
 	GuildIdLike
 } from "../types/index.js"
+import type { BaseMessageInteractiveComponent } from "./BaseMessageInteractiveComponent.js"
 
 /**
  * Represents the base data of a command that the user creates

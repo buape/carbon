@@ -389,14 +389,13 @@ export class EventQueue {
 				})
 				this.timeoutCount += 1
 				this.zombieExecutionCount += 1
-				listenerPromise
-					?.catch(() => {})
-					.finally(() => {
-						this.zombieExecutionCount = Math.max(
-							0,
-							this.zombieExecutionCount - 1
-						)
-					})
+				const finishTimedOutListener = () => {
+					this.zombieExecutionCount = Math.max(0, this.zombieExecutionCount - 1)
+				}
+				void listenerPromise?.then(
+					finishTimedOutListener,
+					finishTimedOutListener
+				)
 				this.client.logger.error(
 					JSON.stringify({
 						scope: "event-queue",

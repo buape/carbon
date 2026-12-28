@@ -16,11 +16,15 @@ export default class VoiceConnectCommand extends Command {
 		const voicePlugin = interaction.client.getPlugin<VoicePlugin>("voice")
 
 		if (!voicePlugin) {
-			return interaction.reply({ content: "Voice plugin not found" })
+			return interaction.reply({
+				allowedMentions: { parse: [] },
+				content: "Voice plugin not found"
+			})
 		}
 
 		if (!interaction.guild || !interaction.member) {
 			return interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "You need to use this command in a guild"
 			})
 		}
@@ -28,6 +32,7 @@ export default class VoiceConnectCommand extends Command {
 		const voiceState = await interaction.member.getVoiceState()
 		if (!voiceState?.channelId) {
 			return interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "You're not in a voice channel"
 			})
 		}
@@ -49,6 +54,9 @@ export default class VoiceConnectCommand extends Command {
 		})
 
 		await entersState(connection, VoiceConnectionStatus.Ready, 20_000)
-		await interaction.reply({ content: "Connected!" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Connected!"
+		})
 	}
 }

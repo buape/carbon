@@ -13,11 +13,6 @@ export interface TransformedError {
 	message: string
 }
 
-interface ErrorItem {
-	code: string
-	message: string
-}
-
 export const errorMapper = (data?: DiscordRawError): TransformedError[] => {
 	const result: TransformedError[] = []
 
@@ -45,7 +40,7 @@ export const errorMapper = (data?: DiscordRawError): TransformedError[] => {
 			} else {
 				for (const [key, value] of Object.entries(obj)) {
 					if (key === "_errors") {
-						for (const error of value as ErrorItem[]) {
+						for (const error of value as { code: string; message: string }[]) {
 							result.push({
 								code: error.code,
 								location: path.length > 0 ? path.join(".") : "errors",

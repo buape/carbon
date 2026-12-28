@@ -7,8 +7,8 @@ import {
 } from "discord-api-types/v10"
 import { Base } from "../abstracts/Base.js"
 import type { Client } from "../classes/Client.js"
-import { Message } from "../index.js"
 import type { BrandedDiscordIds, ChannelId, MessageId } from "../types/index.js"
+import type { Message } from "./Message.js"
 import { User } from "./User.js"
 
 export class Poll extends Base {
@@ -77,6 +77,7 @@ export class Poll extends Base {
 			Routes.expirePoll(this.channelId, this.messageId),
 			{}
 		)) as APIMessage
+		const { Message } = await import("./Message.js")
 		return new Message(this.client, updatedMessage)
 	}
 }

@@ -5,12 +5,22 @@ import type {
 } from "@discordjs/voice"
 import { Plugin } from "../../abstracts/Plugin.js"
 import type { Client } from "../../classes/Client.js"
-import type { GuildIdLike } from "../../types/index.js"
+import { GuildDeleteListener } from "../../classes/listeners/Guild.js"
+import type { GuildIdLike, ListenerEventData } from "../../types/index.js"
 import type { GatewayPlugin } from "../gateway/index.js"
 import type { GatewayPayload, ShardingPlugin } from "../sharding/index.js"
-import { GuildDelete } from "./GuildDeleteListener.js"
 import { VoiceServerUpdate } from "./VoiceServerUpdateListener.js"
 import { VoiceStateUpdate } from "./VoiceStateUpdateListener.js"
+
+class GuildDelete extends GuildDeleteListener {
+	async handle(data: ListenerEventData[this["type"]], client: Client) {
+		const voice = client.getPlugin<VoicePlugin>("voice")
+		if (voice) {
+			const guild_id = data.guild.id
+			voice.adapters.get(guild_id)?.destroy()
+		}
+	}
+}
 
 export class VoicePlugin extends Plugin {
 	readonly id = "voice"

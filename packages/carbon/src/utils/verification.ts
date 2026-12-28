@@ -1,6 +1,6 @@
 // Used from https://github.com/discord/discord-interactions-js
 
-function getSubtleCrypto(): SubtleCrypto {
+const getSubtleCrypto = (): SubtleCrypto => {
 	if (typeof window !== "undefined" && window.crypto) {
 		return window.crypto.subtle
 	}
@@ -20,10 +20,10 @@ function getSubtleCrypto(): SubtleCrypto {
 
 export const subtleCrypto = getSubtleCrypto()
 
-export function valueToUint8Array(
+export const valueToUint8Array = (
 	value: Uint8Array | ArrayBuffer | Buffer | string,
 	format?: string
-): Uint8Array {
+): Uint8Array => {
 	if (value == null) {
 		return new Uint8Array()
 	}
@@ -53,10 +53,10 @@ export function valueToUint8Array(
 	)
 }
 
-export function concatUint8Arrays(
+export const concatUint8Arrays = (
 	arr1: Uint8Array,
 	arr2: Uint8Array
-): Uint8Array {
+): Uint8Array => {
 	const merged = new Uint8Array(arr1.length + arr2.length)
 	merged.set(arr1)
 	merged.set(arr2, arr1.length)

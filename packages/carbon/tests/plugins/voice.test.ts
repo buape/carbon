@@ -1,36 +1,49 @@
 import { describe, expect, test, vi } from "vitest"
-import type { Client } from "../../src/classes/Client.js"
+import type { Plugin } from "../../src/abstracts/Plugin.js"
+import { Client } from "../../src/classes/Client.js"
+import { GatewayPlugin } from "../../src/plugins/gateway/GatewayPlugin.js"
 import { VoicePlugin } from "../../src/plugins/voice/VoicePlugin.js"
 import { VoiceServerUpdate } from "../../src/plugins/voice/VoiceServerUpdateListener.js"
 import { VoiceStateUpdate } from "../../src/plugins/voice/VoiceStateUpdateListener.js"
 
+vi.mock("../../src/structures/Message.js", () => ({
+	Message: class Message {}
+}))
+vi.mock("../../src/plugins/paginator/index.js", () => ({}))
+
+const createClient = (plugin: Plugin) => {
+	const client = new Client(
+		{
+			baseUrl: "https://example.com",
+			clientId: "123",
+			clientSecret: "unused",
+			publicKey: "unused",
+			token: "unused",
+			disableDeployRoute: true
+		},
+		{}
+	)
+	// Make the plugin discoverable without starting its connection.
+	client.plugins.push({ id: plugin.id, plugin })
+	return client
+}
+
+const createAdapterMethods = () => ({
+	onVoiceStateUpdate: vi.fn(),
+	onVoiceServerUpdate: vi.fn(),
+	destroy: vi.fn()
+})
+
 describe("VoicePlugin", () => {
 	test("registers voice event listeners on client registration", async () => {
 		const voicePlugin = new VoicePlugin()
+		const client = createClient(new GatewayPlugin({ intents: 1 }))
 
-		const listeners: unknown[] = []
-		const mockClient = {
-			listeners,
-			registerListener: vi.fn((listener: unknown) => {
-				listeners.push(listener)
-			}),
-			getPlugin: vi.fn((id: string) => {
-				if (id === "gateway") {
-					return { send: vi.fn() }
-				}
-				if (id === "voice") {
-					return voicePlugin
-				}
-				return undefined
-			})
-		} as unknown as Client
+		await voicePlugin.registerClient(client)
 
-		await voicePlugin.registerClient(mockClient)
+		expect(client.listeners).toHaveLength(3)
 
-		// Should register 3 listeners: GuildDelete, VoiceStateUpdate, VoiceServerUpdate
-		expect(mockClient.listeners).toHaveLength(3)
-
-		const listenerTypes = mockClient.listeners.map((l) => l.type)
+		const listenerTypes = client.listeners.map((listener) => listener.type)
 		expect(listenerTypes).toContain("GUILD_DELETE")
 		expect(listenerTypes).toContain("VOICE_STATE_UPDATE")
 		expect(listenerTypes).toContain("VOICE_SERVER_UPDATE")
@@ -39,19 +52,12 @@ describe("VoicePlugin", () => {
 	test("getGatewayAdapterCreator stores adapter methods", () => {
 		const voicePlugin = new VoicePlugin()
 
-		const mockGateway = { send: vi.fn() }
-
-		// Manually set up the plugin (bypass registerClient for this test)
-		;(voicePlugin as unknown as { gatewayPlugin: unknown }).gatewayPlugin =
-			mockGateway
+		vi.spyOn(voicePlugin, "getGateway").mockReturnValue(
+			new GatewayPlugin({ intents: 1 })
+		)
 
 		const adapterCreator = voicePlugin.getGatewayAdapterCreator("guild123")
-
-		const mockMethods = {
-			onVoiceStateUpdate: vi.fn(),
-			onVoiceServerUpdate: vi.fn(),
-			destroy: vi.fn()
-		}
+		const mockMethods = createAdapterMethods()
 
 		const adapter = adapterCreator(mockMethods)
 
@@ -72,19 +78,10 @@ describe("VoiceStateUpdateListener", () => {
 	test("forwards VOICE_STATE_UPDATE to adapter", async () => {
 		const listener = new VoiceStateUpdate()
 
-		const mockOnVoiceStateUpdate = vi.fn()
-		const mockVoicePlugin = {
-			adapters: new Map([
-				["guild123", { onVoiceStateUpdate: mockOnVoiceStateUpdate }]
-			])
-		}
-
-		const mockClient = {
-			getPlugin: vi.fn((id: string) => {
-				if (id === "voice") return mockVoicePlugin
-				return undefined
-			})
-		} as unknown as Client
+		const voicePlugin = new VoicePlugin()
+		const adapter = createAdapterMethods()
+		voicePlugin.adapters.set("guild123", adapter)
+		const client = createClient(voicePlugin)
 
 		const eventData = {
 			guild_id: "guild123",
@@ -94,24 +91,14 @@ describe("VoiceStateUpdateListener", () => {
 			rawMember: undefined
 		}
 
-		await listener.handle(eventData as never, mockClient)
+		await listener.handle(eventData as never, client)
 
-		expect(mockOnVoiceStateUpdate).toHaveBeenCalled()
+		expect(adapter.onVoiceStateUpdate).toHaveBeenCalled()
 	})
 
 	test("does nothing if no adapter for guild", async () => {
 		const listener = new VoiceStateUpdate()
-
-		const mockVoicePlugin = {
-			adapters: new Map()
-		}
-
-		const mockClient = {
-			getPlugin: vi.fn((id: string) => {
-				if (id === "voice") return mockVoicePlugin
-				return undefined
-			})
-		} as unknown as Client
+		const client = createClient(new VoicePlugin())
 
 		const eventData = {
 			guild_id: "unknownGuild",
@@ -119,7 +106,7 @@ describe("VoiceStateUpdateListener", () => {
 		}
 
 		// Should not throw
-		await listener.handle(eventData as never, mockClient)
+		await listener.handle(eventData as never, client)
 	})
 })
 
@@ -127,19 +114,10 @@ describe("VoiceServerUpdateListener", () => {
 	test("forwards VOICE_SERVER_UPDATE to adapter", async () => {
 		const listener = new VoiceServerUpdate()
 
-		const mockOnVoiceServerUpdate = vi.fn()
-		const mockVoicePlugin = {
-			adapters: new Map([
-				["guild123", { onVoiceServerUpdate: mockOnVoiceServerUpdate }]
-			])
-		}
-
-		const mockClient = {
-			getPlugin: vi.fn((id: string) => {
-				if (id === "voice") return mockVoicePlugin
-				return undefined
-			})
-		} as unknown as Client
+		const voicePlugin = new VoicePlugin()
+		const adapter = createAdapterMethods()
+		voicePlugin.adapters.set("guild123", adapter)
+		const client = createClient(voicePlugin)
 
 		const eventData = {
 			guild_id: "guild123",
@@ -147,24 +125,14 @@ describe("VoiceServerUpdateListener", () => {
 			endpoint: "voice.discord.gg"
 		}
 
-		await listener.handle(eventData as never, mockClient)
+		await listener.handle(eventData as never, client)
 
-		expect(mockOnVoiceServerUpdate).toHaveBeenCalledWith(eventData)
+		expect(adapter.onVoiceServerUpdate).toHaveBeenCalledWith(eventData)
 	})
 
 	test("does nothing if no adapter for guild", async () => {
 		const listener = new VoiceServerUpdate()
-
-		const mockVoicePlugin = {
-			adapters: new Map()
-		}
-
-		const mockClient = {
-			getPlugin: vi.fn((id: string) => {
-				if (id === "voice") return mockVoicePlugin
-				return undefined
-			})
-		} as unknown as Client
+		const client = createClient(new VoicePlugin())
 
 		const eventData = {
 			guild_id: "unknownGuild",
@@ -172,6 +140,6 @@ describe("VoiceServerUpdateListener", () => {
 		}
 
 		// Should not throw
-		await listener.handle(eventData as never, mockClient)
+		await listener.handle(eventData as never, client)
 	})
 })

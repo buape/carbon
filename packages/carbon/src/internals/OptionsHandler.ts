@@ -7,17 +7,19 @@ import {
 	ApplicationCommandOptionType
 } from "discord-api-types/v10"
 import { Base } from "../abstracts/Base.js"
-import {
-	type AnyChannel,
-	type Client,
-	type CommandOptions,
-	Guild,
-	GuildMember,
-	type ResolvedFile,
-	Role,
-	User
-} from "../index.js"
-import type { ChannelId, GuildId, GuildIdLike } from "../types/index.js"
+import type { Client } from "../classes/Client.js"
+import type { CommandOptions } from "../classes/Command.js"
+import { Guild } from "../structures/Guild.js"
+import { GuildMember } from "../structures/GuildMember.js"
+import { Role } from "../structures/Role.js"
+import { User } from "../structures/User.js"
+import type { AnyChannel } from "../types/channels.js"
+import type {
+	ChannelId,
+	GuildId,
+	GuildIdLike,
+	ResolvedFile
+} from "../types/index.js"
 export type RawOptions = {
 	[key: string]:
 		| APIApplicationCommandInteractionDataBasicOption["value"]

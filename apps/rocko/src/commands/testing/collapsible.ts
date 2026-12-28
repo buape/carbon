@@ -16,6 +16,7 @@ class ItemButton extends Button {
 
 	async run(interaction: ButtonInteraction) {
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			content: "You clicked a button inside a collapsible!",
 			ephemeral: true
 		})
@@ -29,6 +30,7 @@ export default class CollapsibleCommand extends Command {
 
 	async run(interaction: CommandInteraction) {
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			components: [
 				new Container([
 					new TextDisplay("Here is a collapsible inside a container:"),

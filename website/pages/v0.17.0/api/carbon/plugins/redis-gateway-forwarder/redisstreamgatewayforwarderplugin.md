@@ -11,15 +11,13 @@ a signed HTTP webhook. Intended for trusted, internal delivery between a
 gateway-connected forwarder process and a processor that consumes the
 stream with `RedisStreamGatewayReceiverPlugin`.
 
-Delivery and message-parsing failures are reported through the inherited
-`emitter`'s `"error"` event (the same channel `GatewayPlugin` already uses
-for websocket-level errors), not by throwing. Both failure paths happen
-inside a websocket message handler and a background bounded-executor retry
-loop — neither is awaited by anything, so a thrown error there would only
-become an unhandled promise rejection instead of reaching a caller.
-Subscribe with `plugin.emitter.on("error", (error) => ...)`, exactly how
-`ForwarderRuntime.attachForwarderErrorHandler` already does for the base
-gateway connection.
+Subscribe to `plugin.emitter.on("error", (error) => ...)` for delivery
+and message-parsing failures. `GatewayPlugin` uses the same event for
+WebSocket errors, and `ForwarderRuntime.attachForwarderErrorHandler`
+subscribes to it for the base gateway connection. These failures occur in
+a WebSocket message handler or a bounded executor's background retry loop.
+Neither has an awaiting caller, so throwing there would produce an
+unhandled promise rejection.
 
 ### Properties
 

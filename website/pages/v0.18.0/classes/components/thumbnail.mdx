@@ -27,9 +27,9 @@ const attachedThumbnail = new Thumbnail("attachment://kiai.png");
 
 Thumbnails default to `large_responsive`, which renders large but can scale down automatically when the surrounding section text leaves too little width. You can pick a fixed size or a different responsive size via the `size` option:
 
-- `"large_responsive"` (default) — renders large, can scale down to medium
-- `"medium_responsive"` — renders medium, can scale down to small
-- `"large"`, `"medium"`, `"small"` — fixed sizes
+- `"large_responsive"` (default): Renders large and can scale down to medium.
+- `"medium_responsive"`: Renders medium and can scale down to small.
+- `"large"`, `"medium"`, `"small"`: Fixed sizes.
 
 ```ts title="src/components/thumbnail.ts"
 import { Thumbnail } from "@buape/carbon";

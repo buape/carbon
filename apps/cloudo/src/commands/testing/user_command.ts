@@ -11,6 +11,9 @@ export default class UserCommand extends Command {
 	type = ApplicationCommandType.User
 
 	async run(interaction: CommandInteraction) {
-		await interaction.reply({ content: "User command" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "User command"
+		})
 	}
 }

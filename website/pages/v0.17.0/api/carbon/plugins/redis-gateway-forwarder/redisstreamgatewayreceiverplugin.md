@@ -13,14 +13,11 @@ instantiated once and passed to a `ClientManager`'s shared `initialPlugins`
 (the same pattern `SayPlugin`/`CommandDataPlugin` already rely on), so
 `registerClient` is called once per tenant `Client`.
 
-Errors are reported through the `onRegisterError`/`onDeliverError`/
-`onBackpressure` callbacks, never by throwing. `registerClient` is called
-by Carbon's `Client` constructor without being awaited (constructors can't
-be async), and the read loop is a detached background task with no caller
-either — a thrown error in either place would only surface as an unhandled
-promise rejection (which can crash the process) rather than reach anything
-that could catch it. The callbacks give the host application an explicit,
-safe place to observe and log these failures instead.
+Use `onRegisterError`, `onDeliverError`, and `onBackpressure` to log and
+handle failures in the host application. Carbon starts `registerClient`
+from the synchronous `Client` constructor without awaiting it and runs the
+read loop as a detached background task. Throwing in either path would
+produce an unhandled promise rejection, which can crash the process.
 
 ### Properties
 
@@ -56,8 +53,8 @@ safe place to observe and log these failures instead.
 | lastAutoclaimAt | `unknown` | Yes |  |
 | metrics | `unknown` | Yes |  |
 | registerClient | `(client: Client) => Promise<void>` | Yes |  |
-| detach | `(clientId: string) => void` | Yes | Stops watching a client's stream. Deliberately does not destroy the consumer group or delete the stream — a disabled-then-re-enabled client should resume from anything still pending, not lose it. |
-| stop | `() => void` | Yes | Signals the read loop to stop after its current blocking call returns (up to `blockMs`). Does not touch the injected connections — the caller owns their lifecycle and can disconnect `blockingRedis` itself right after calling `stop()` for a faster shutdown. |
+| detach | `(clientId: string) => void` | Yes | Stops watching a client's stream. The stream and its consumer group stay in Redis so the client can resume processing pending entries when re-enabled. |
+| stop | `() => void` | Yes | Signals the read loop to stop after its current blocking call returns (up to `blockMs`). The injected connections stay open. The caller owns them and can disconnect `blockingRedis` immediately after calling `stop()` for a faster shutdown. |
 | getMetrics | `() => void` | Yes |  |
 | bindCommand | `(client: RedisStreamClient, name: "xgroup" | "xack" | "xautoclaim" | "xreadgroup") => (...args: (string | number)[]) => Promise<unknown>` | Yes |  |
 | isBackedOff | `(streamKey: string) => boolean` | Yes |  |

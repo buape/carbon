@@ -1,4 +1,4 @@
-import type { Client } from "../../classes/Client.js"
+import { Instrumentation } from "../../classes/Instrumentation.js"
 import { defaultLogger } from "../../utils/logger.js"
 import { GatewayPlugin } from "../gateway/GatewayPlugin.js"
 import type {
@@ -13,6 +13,23 @@ const statusPath = "/status"
 const reconnectAlarmIntervalMs = 60_000
 const defaultForwardPath = "/__carbon/gateway-events"
 const defaultSecretHeader = "x-carbon-gateway-secret"
+
+class CloudflareGatewayConnection extends GatewayPlugin {
+	registerBridge(
+		bridge: Omit<
+			Parameters<GatewayPlugin["registerClientBridge"]>[0],
+			"instrumentation"
+		>
+	) {
+		return this.registerClientBridge({
+			clientId: bridge.clientId,
+			options: bridge.options,
+			registerListener: bridge.registerListener.bind(bridge),
+			eventHandler: bridge.eventHandler,
+			instrumentation: new Instrumentation()
+		})
+	}
+}
 
 export class CloudflareGatewayDurableObject {
 	protected state: {
@@ -137,15 +154,13 @@ export class CloudflareGatewayDurableObject {
 				return
 			}
 
-			const gateway = new GatewayPlugin({
+			const gateway = new CloudflareGatewayConnection({
 				intents: this.config.gateway.intents,
 				autoInteractions: this.config.gateway.autoInteractions,
 				reconnect: this.config.gateway.reconnect
 			})
 
-			await gateway.registerClient(
-				this.createClientBridge(this.config) as unknown as Client
-			)
+			await gateway.registerBridge(this.createClientBridge(this.config))
 			this.gateway = gateway
 		})()
 
@@ -214,9 +229,9 @@ export class CloudflareGatewayDurableObject {
 	}
 }
 
-function normalizeGatewayConfig(
+const normalizeGatewayConfig = (
 	value: unknown
-): CloudflareGatewayDurableObjectConfig | null {
+): CloudflareGatewayDurableObjectConfig | null => {
 	if (!value || typeof value !== "object") {
 		return null
 	}

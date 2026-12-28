@@ -17,13 +17,12 @@ const baseOptions = {
 	sharedOptions: {} as ClientManagerOptions["sharedOptions"]
 }
 
-function buildApplications(total: number) {
-	return Array.from({ length: total }, (_, index) => ({
+const buildApplications = (total: number) =>
+	Array.from({ length: total }, (_, index) => ({
 		clientId: `${10_000_000_000_000_000n + BigInt(index)}`,
 		publicKey: "public",
 		token: `token-${index}`
 	}))
-}
 
 describe("ClientManager startup orchestration", () => {
 	test("limits startup fanout with configured concurrency", async () => {

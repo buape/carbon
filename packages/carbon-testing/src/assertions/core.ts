@@ -31,7 +31,10 @@ const matches = (actual: unknown, expected: unknown): boolean => {
 
 const format = (value: unknown) => JSON.stringify(value, null, 2)
 
-export function assertReply(result: InteractionRunResult, expected?: unknown) {
+export const assertReply = (
+	result: InteractionRunResult,
+	expected?: unknown
+) => {
 	const actual = getData(result.reply)
 	const pass = matches(actual, expected)
 	return {
@@ -42,7 +45,7 @@ export function assertReply(result: InteractionRunResult, expected?: unknown) {
 	}
 }
 
-export function assertDeferred(result: InteractionRunResult) {
+export const assertDeferred = (result: InteractionRunResult) => {
 	return {
 		pass: result.deferred,
 		message: result.deferred
@@ -51,11 +54,11 @@ export function assertDeferred(result: InteractionRunResult) {
 	}
 }
 
-export function assertResponse(
+export const assertResponse = (
 	result: InteractionRunResult,
 	kind: string,
 	expected?: unknown
-) {
+) => {
 	const response = result.responses.find((item) => item.kind === kind)
 	const actual = getData(response)
 	const pass = Boolean(response) && matches(actual, expected)
@@ -67,12 +70,12 @@ export function assertResponse(
 	}
 }
 
-export function assertDiscordCall(
+export const assertDiscordCall = (
 	calls: DiscordCall[],
 	method: string,
 	path: string | RegExp,
 	expectedBody?: unknown
-) {
+) => {
 	const call = calls.find((candidate) => {
 		if (candidate.method !== method.toUpperCase()) return false
 		if (typeof path === "string" && candidate.path !== path) return false
@@ -87,31 +90,34 @@ export function assertDiscordCall(
 	}
 }
 
-export function expectReply(result: InteractionRunResult, expected?: unknown) {
+export const expectReply = (
+	result: InteractionRunResult,
+	expected?: unknown
+) => {
 	const assertion = assertReply(result, expected)
 	if (!assertion.pass) throw new Error(assertion.message)
 }
 
-export function expectDeferred(result: InteractionRunResult) {
+export const expectDeferred = (result: InteractionRunResult) => {
 	const assertion = assertDeferred(result)
 	if (!assertion.pass) throw new Error(assertion.message)
 }
 
-export function expectResponse(
+export const expectResponse = (
 	result: InteractionRunResult,
 	kind: string,
 	expected?: unknown
-) {
+) => {
 	const assertion = assertResponse(result, kind, expected)
 	if (!assertion.pass) throw new Error(assertion.message)
 }
 
-export function expectDiscordCall(
+export const expectDiscordCall = (
 	calls: DiscordCall[],
 	method: string,
 	path: string | RegExp,
 	expectedBody?: unknown
-) {
+) => {
 	const assertion = assertDiscordCall(calls, method, path, expectedBody)
 	if (!assertion.pass) throw new Error(assertion.message)
 }

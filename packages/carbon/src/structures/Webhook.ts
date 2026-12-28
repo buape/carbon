@@ -103,8 +103,7 @@ export class Webhook<IsPartial extends boolean = false> {
 	readonly threadId?: ChannelId
 
 	/**
-	 * Whether the webhook is a partial webhook (meaning it does not have all the data).
-	 * If this is true, you should use {@link Webhook.fetch} to get the full data of the webhook.
+	 * Whether the webhook is partial. Use {@link Webhook.fetch} to load the full data.
 	 */
 	get partial(): IsPartial {
 		return (this._rawData === null) as never

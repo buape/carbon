@@ -333,7 +333,14 @@ export class GatewayForwarderPlugin extends GatewayPlugin {
 				body: task.body,
 				signal: controller.signal
 			})
-			await response.text().catch(() => {})
+			await response.text().catch(() => {
+				this.client?.logger.warn(
+					"Could not drain gateway forwarder response body",
+					{
+						status: response.status
+					}
+				)
+			})
 
 			if (response.ok) {
 				return {
@@ -389,7 +396,7 @@ export class GatewayForwarderPlugin extends GatewayPlugin {
 	}
 }
 
-function assertPositiveInteger(name: string, value: number) {
+const assertPositiveInteger = (name: string, value: number) => {
 	if (!Number.isInteger(value) || value < 1) {
 		throw new Error(`${name} must be an integer greater than or equal to 1`)
 	}

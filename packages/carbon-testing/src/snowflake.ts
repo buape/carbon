@@ -26,7 +26,7 @@ const assertBitRange = (name: string, value: number, max: number) => {
 	}
 }
 
-export function generateSnowflake(options: SnowflakeGeneratorOptions = {}) {
+export const generateSnowflake = (options: SnowflakeGeneratorOptions = {}) => {
 	const timestampValue =
 		options.timestamp instanceof Date
 			? options.timestamp.getTime()
@@ -52,9 +52,9 @@ export function generateSnowflake(options: SnowflakeGeneratorOptions = {}) {
 	)
 }
 
-export function createSnowflakeGenerator(
+export const createSnowflakeGenerator = (
 	options: Omit<SnowflakeGeneratorOptions, "increment"> = {}
-) {
+) => {
 	let increment = 0
 	return () => {
 		const snowflake = generateSnowflake({ ...options, increment })

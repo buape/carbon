@@ -1,21 +1,19 @@
 const botTokenPrefixPattern = /^Bot\s+/i
 const snowflakePattern = /^\d{17,20}$/
 
-export function deriveClientIdFromBotToken(token: string): string {
+export const deriveClientIdFromBotToken = (token: string): string => {
 	const encodedId = token.replace(botTokenPrefixPattern, "").split(".")[0]
-	if (!encodedId) {
-		throw new Error("Missing client ID and bot token does not contain one")
-	}
-
-	const clientId = decodeBase64Url(encodedId)
+	const clientId = encodedId ? decodeBase64Url(encodedId) : ""
 	if (!snowflakePattern.test(clientId)) {
-		throw new Error("Missing client ID and bot token does not contain one")
+		throw new Error(
+			"Provide a client ID or a bot token containing a valid client ID"
+		)
 	}
 
 	return clientId
 }
 
-function decodeBase64Url(value: string): string {
+const decodeBase64Url = (value: string): string => {
 	const normalized = value.replace(/-/g, "+").replace(/_/g, "/")
 	const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")
 

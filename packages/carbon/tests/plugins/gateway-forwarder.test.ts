@@ -21,33 +21,33 @@ class MockWebSocket extends EventEmitter {
 	close = vi.fn()
 }
 
-function createPlugin(
+const createPlugin = (
 	options: Partial<ConstructorParameters<typeof GatewayForwarderPlugin>[0]> = {}
-) {
+) => {
+	const ws = new MockWebSocket()
 	const plugin = new GatewayForwarderPlugin({
 		intents: 1,
 		webhookUrl: "https://example.com/events",
 		privateKey: PRIVATE_KEY,
-		...options
+		...options,
+		webSocketFactory: () => ws
 	})
-	const ws = new MockWebSocket()
-	;(plugin as unknown as { ws: MockWebSocket | null }).ws = ws
-	;(plugin as unknown as { setupWebSocket: () => void }).setupWebSocket()
+	plugin.connect()
 	return { ws, plugin }
 }
 
-function emitPayload(ws: MockWebSocket, payload: GatewayPayload) {
+const emitPayload = (ws: MockWebSocket, payload: GatewayPayload) => {
 	ws.emit("message", Buffer.from(JSON.stringify(payload)))
 }
 
-function getForwardedEvents(fetchMock: ReturnType<typeof vi.fn>) {
+const getForwardedEvents = (fetchMock: ReturnType<typeof vi.fn>) => {
 	return fetchMock.mock.calls.map(([, init]) => {
 		const request = init as RequestInit
 		return JSON.parse(request.body as string) as APIWebhookEvent
 	})
 }
 
-async function flushForwarding() {
+const flushForwarding = async () => {
 	await new Promise((resolve) => setTimeout(resolve, 0))
 }
 

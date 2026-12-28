@@ -19,7 +19,6 @@ import {
 	type CDNUrlOptions,
 	serializePayload
 } from "../utils/index.js"
-import { Message } from "./Message.js"
 
 export class User<IsPartial extends boolean = false> extends Base {
 	constructor(
@@ -64,8 +63,7 @@ export class User<IsPartial extends boolean = false> extends Base {
 	readonly id: UserId
 
 	/**
-	 * Whether the user is a partial user (meaning it does not have all the data).
-	 * If this is true, you should use {@link User.fetch} to get the full data of the user.
+	 * Whether the user is partial. Use {@link User.fetch} to load the full data.
 	 */
 	get partial(): IsPartial {
 		return (this._rawData === null) as never
@@ -245,6 +243,7 @@ export class User<IsPartial extends boolean = false> extends Base {
 				body: serializePayload(data)
 			}
 		)) as APIMessage
+		const { Message } = await import("./Message.js")
 		return new Message(this.client, message)
 	}
 }

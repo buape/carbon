@@ -11,7 +11,10 @@ class EphemeralNoDefer extends Command {
 	defer = false
 
 	async run(interaction: CommandInteraction): Promise<void> {
-		await interaction.reply({ content: "Ephemeral no defer" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Ephemeral no defer"
+		})
 	}
 }
 
@@ -22,7 +25,10 @@ class EphemeralDefer extends Command {
 	defer = true
 
 	async run(interaction: CommandInteraction): Promise<void> {
-		await interaction.reply({ content: "Ephemeral defer" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Ephemeral defer"
+		})
 	}
 }
 
