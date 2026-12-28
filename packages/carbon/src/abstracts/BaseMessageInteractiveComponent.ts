@@ -81,12 +81,9 @@ export abstract class BaseMessageInteractiveComponent extends BaseComponent {
 	}
 
 	run(
-		interaction: BaseComponentInteraction,
-		data: ComponentData
+		_interaction: BaseComponentInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 }

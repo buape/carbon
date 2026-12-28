@@ -11,12 +11,9 @@ export abstract class RoleSelectMenu extends AnySelectMenu {
 	readonly isV2 = false
 	defaultValues?: APIRoleSelectComponent["default_values"]
 	run(
-		interaction: RoleSelectMenuInteraction,
-		data: ComponentData
+		_interaction: RoleSelectMenuInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 

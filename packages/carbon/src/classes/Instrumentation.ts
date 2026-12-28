@@ -113,7 +113,8 @@ export class Instrumentation {
 	}
 
 	private dispatchEvent(event: InstrumentationEvent): void {
-		for (const listener of [...this.listeners]) {
+		// Snapshot listeners so subscriptions made during dispatch apply to the next event.
+		for (const listener of Array.from(this.listeners)) {
 			try {
 				listener(event)
 			} catch {

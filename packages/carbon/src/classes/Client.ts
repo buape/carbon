@@ -569,7 +569,7 @@ export class Client {
 			return new Response(null, { status: 204 })
 
 		const enqueued = this.eventHandler.handleEvent(
-			{ ...(payload.event.data ?? {}), clientId: this.clientId },
+			{ ...payload.event.data, clientId: this.clientId },
 			payload.event.type
 		)
 
@@ -720,8 +720,6 @@ export class Client {
 	registerListener<T extends AnyListener>(listener: T): void {
 		this.listeners.push(listener)
 	}
-
-	// ======================== Begin Fetchers ================================================
 
 	/**
 	 * Fetch a user from the Discord API
@@ -1014,14 +1012,11 @@ export class Client {
 		this.cachedGlobalCommands = deployed as BrandedAPIApplicationCommand[]
 		this.updateCommandIdsFromDeployment(deployed)
 	}
-
-	// ======================== End Fetchers ================================================
 }
 
 /**
  * @hidden
  */
 export interface ExecutionContext {
-	// biome-ignore lint/suspicious/noExplicitAny: true any
-	waitUntil(promise: Promise<any>): void
+	waitUntil(promise: Promise<unknown>): void
 }

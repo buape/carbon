@@ -1,6 +1,4 @@
-/** biome-ignore-all assist/source/organizeImports: custom sorting */
-
-// ----- Abstracts -----
+// Abstracts
 export * from "./abstracts/AnySelectMenu.js"
 export * from "./abstracts/AnySelectMenuInteraction.js"
 export * from "./abstracts/Base.js"
@@ -17,7 +15,7 @@ export * from "./abstracts/Plugin.js"
 export * from "./abstracts/BaseModalComponent.js"
 export * from "./abstracts/BaseMessageInteractiveComponent.js"
 
-// ----- Classes -----
+// Classes
 export * from "./classes/components/Button.js"
 export * from "./classes/components/ChannelSelectMenu.js"
 export * from "./classes/Client.js"
@@ -55,16 +53,16 @@ export * from "./classes/components/OverflowMenu.js"
 export * from "./classes/components/MenuActionItem.js"
 export * from "./classes/components/Collapsible.js"
 
-// ----- Errors -----
+// Errors
 export * from "./errors/BaseError.js"
 export * from "./errors/DiscordError.js"
 export * from "./errors/RatelimitError.js"
 
-// ----- Functions -----
+// Functions
 export * from "./functions/channelFactory.js"
 export * from "./functions/errorsMapper.js"
 
-// ----- Internals -----
+// Internals
 export * from "./internals/AutocompleteInteraction.js"
 export * from "./internals/ButtonInteraction.js"
 export * from "./internals/ChannelSelectMenuInteraction.js"
@@ -83,7 +81,7 @@ export * from "./internals/RoleSelectMenuInteraction.js"
 export * from "./internals/StringSelectMenuInteraction.js"
 export * from "./internals/UserSelectMenuInteraction.js"
 
-// ----- Structures -----
+// Structures
 export * from "./structures/DmChannel.js"
 export * from "./structures/Emoji.js"
 export * from "./structures/GroupDmChannel.js"
@@ -104,11 +102,11 @@ export * from "./structures/ThreadMember.js"
 export * from "./structures/User.js"
 export * from "./structures/Webhook.js"
 
-// ----- Plugins -----
+// Plugins
 export * from "./plugins/client-manager/index.js"
 export * from "./plugins/paginator/index.js"
 
-// ----- Misc -----
+// Misc
 export * from "discord-api-types/v10"
 export * from "./types/index.js"
 export * from "./types/testHooks.js"

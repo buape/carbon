@@ -20,12 +20,9 @@ export type AnySelectMenuComponentType =
 export abstract class AnySelectMenu extends BaseMessageInteractiveComponent {
 	abstract type: AnySelectMenuComponentType
 	run(
-		interaction: AnySelectMenuInteraction,
-		data: ComponentData
+		_interaction: AnySelectMenuInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 

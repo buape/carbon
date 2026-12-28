@@ -1,0 +1,18 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"tabWidth": 2,
+	"printWidth": 80,
+	"semi": false,
+	"trailingComma": "none",
+	"sortPackageJson": false,
+	"ignorePatterns": [
+		"**/dist/",
+		"**/api.json",
+		"packages/**/package.json",
+		"packages/**/tsconfig.json",
+		"packages/create-carbon/template/",
+		"website/out/",
+		"**/*.{md,mdx,yaml,yml}"
+	]
+}

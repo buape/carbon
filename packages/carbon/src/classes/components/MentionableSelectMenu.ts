@@ -11,12 +11,9 @@ export abstract class MentionableSelectMenu extends AnySelectMenu {
 	readonly isV2 = false
 	defaultValues?: APIMentionableSelectComponent["default_values"]
 	run(
-		interaction: MentionableSelectMenuInteraction,
-		data: ComponentData
+		_interaction: MentionableSelectMenuInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 

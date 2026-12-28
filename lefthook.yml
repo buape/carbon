@@ -1,5 +1,14 @@
+glob_matcher: doublestar
+
 pre-commit:
-    commands:
-        check:
-            run: pnpm lint
-            stage_fixed: true
+    jobs:
+        - name: lint
+          glob: "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}"
+          run: pnpm run lint:fix --no-error-on-unmatched-pattern -- {staged_files}
+          stage_fixed: true
+        - name: format
+          glob: "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,json,jsonc,css,html}"
+          run: pnpm run format --no-error-on-unmatched-pattern -- {staged_files}
+          stage_fixed: true
+        - name: slopbasher
+          run: pnpm run review --staged

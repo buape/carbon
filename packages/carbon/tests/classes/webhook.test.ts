@@ -1,8 +1,7 @@
-/** biome-ignore-all lint/style/noNonNullAssertion: WEBHOOK_URL checks */
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { Button, Row, Webhook } from "../../src/index.js"
 
-const WEBHOOK_URL = process.env.WEBHOOK_URL
+const WEBHOOK_URL = process.env.WEBHOOK_URL ?? ""
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -70,7 +69,7 @@ describe("Webhook Constructor", () => {
 
 describe("Webhook Methods", async () => {
 	test.skipIf(!WEBHOOK_URL)("Sending a message", async () => {
-		const webhook = new Webhook(WEBHOOK_URL!)
+		const webhook = new Webhook(WEBHOOK_URL)
 		const message = await webhook.send(
 			{
 				content: "Hello, world!"
@@ -83,7 +82,7 @@ describe("Webhook Methods", async () => {
 	})
 
 	test.skipIf(!WEBHOOK_URL)("Getting a message", async () => {
-		const webhook = new Webhook(WEBHOOK_URL!)
+		const webhook = new Webhook(WEBHOOK_URL)
 		const message = await webhook.send(
 			{
 				content: "Get this message!"
@@ -98,7 +97,7 @@ describe("Webhook Methods", async () => {
 	})
 
 	test.skipIf(!WEBHOOK_URL)("Editing a message", async () => {
-		const webhook = new Webhook(WEBHOOK_URL!)
+		const webhook = new Webhook(WEBHOOK_URL)
 		const message = await webhook.send(
 			{
 				content: "Edit this message!"
@@ -115,7 +114,7 @@ describe("Webhook Methods", async () => {
 	})
 
 	test.skipIf(!WEBHOOK_URL)("Deleting a message", async () => {
-		const webhook = new Webhook(WEBHOOK_URL!)
+		const webhook = new Webhook(WEBHOOK_URL)
 		const message = await webhook.send(
 			{
 				content: "Delete this message!"
@@ -126,10 +125,7 @@ describe("Webhook Methods", async () => {
 		expect(message).toBeDefined()
 		expect(message.content).toBe("Delete this message!")
 		await webhook.deleteMessage(message.id)
-		const fetchedMessage = await webhook
-			.getMessage(message.id)
-			.catch(() => undefined)
-		expect(fetchedMessage).toBeUndefined()
+		await expect(webhook.getMessage(message.id)).rejects.toThrow()
 	})
 })
 
