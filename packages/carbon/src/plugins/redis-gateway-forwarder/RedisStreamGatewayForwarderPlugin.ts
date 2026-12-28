@@ -16,8 +16,7 @@ export interface RedisStreamDeliveryOptions {
 	maxQueueSize?: number
 }
 
-export interface RedisStreamGatewayForwarderPluginOptions
-	extends GatewayPluginOptions {
+export interface RedisStreamGatewayForwarderPluginOptions extends GatewayPluginOptions {
 	/**
 	 * The ioredis client (or cluster client) to publish gateway events to.
 	 * This connection is owned and managed by the caller.
@@ -296,7 +295,7 @@ export class RedisStreamGatewayForwarderPlugin extends GatewayPlugin {
 			return { ok: false, reason: "no_stream_key" } as const
 		}
 
-		const args: (string | number)[] = this.options.maxStreamLength
+		const args: [string, ...(string | number)[]] = this.options.maxStreamLength
 			? [
 					this.streamKey,
 					"MAXLEN",
@@ -307,16 +306,10 @@ export class RedisStreamGatewayForwarderPlugin extends GatewayPlugin {
 				]
 			: [this.streamKey, "*", ...task.fields]
 
-		const xadd = (
-			this.options.redis.xadd as unknown as (
-				...args: (string | number)[]
-			) => Promise<unknown>
-		).bind(this.options.redis)
-
 		let timeoutHandle: ReturnType<typeof setTimeout> | undefined
 		try {
 			const result = await Promise.race([
-				xadd(...args),
+				this.options.redis.xadd(...args),
 				new Promise<never>((_, reject) => {
 					timeoutHandle = setTimeout(() => {
 						this.deliveryMetrics.timeouts += 1

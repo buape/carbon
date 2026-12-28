@@ -12,12 +12,9 @@ export abstract class ChannelSelectMenu extends AnySelectMenu {
 	channelTypes?: APIChannelSelectComponent["channel_types"]
 	defaultValues?: APIChannelSelectComponent["default_values"]
 	run(
-		interaction: ChannelSelectMenuInteraction,
-		data: ComponentData
+		_interaction: ChannelSelectMenuInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 	serializeOptions() {

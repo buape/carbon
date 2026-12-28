@@ -5,8 +5,10 @@ import type { GuildIdLike } from "../../types/index.js"
 import { GatewayPlugin } from "../gateway/GatewayPlugin.js"
 import type { GatewayPluginOptions } from "../gateway/types.js"
 
-export interface ShardingPluginOptions
-	extends Omit<GatewayPluginOptions, "shard"> {
+export interface ShardingPluginOptions extends Omit<
+	GatewayPluginOptions,
+	"shard"
+> {
 	/**
 	 * If not provided, will use Discord's recommended amount
 	 */

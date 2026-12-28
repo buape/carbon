@@ -21,6 +21,7 @@ class Main extends Command {
 	async run(interaction: CommandInteraction) {
 		const components = buildComponents()
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			components
 		})
 	}
@@ -33,6 +34,7 @@ class ContainerCommand extends Command {
 	async run(interaction: CommandInteraction) {
 		const components = buildComponents()
 		await interaction.reply({
+			allowedMentions: { parse: [] },
 			components: [new Container(components, { accentColor: "#FF0000" })]
 		})
 	}

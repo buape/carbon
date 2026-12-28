@@ -5,7 +5,8 @@ import {
 	Routes
 } from "discord-api-types/v10"
 import { BaseInteraction } from "../abstracts/BaseInteraction.js"
-import type { Client, InteractionDefaults } from "../index.js"
+import type { InteractionDefaults } from "../abstracts/BaseInteraction.js"
+import type { Client } from "../classes/Client.js"
 import type { InteractionId, MessagePayload } from "../types/index.js"
 import { serializePayload } from "../utils/index.js"
 import { FieldsHandler } from "./FieldsHandler.js"

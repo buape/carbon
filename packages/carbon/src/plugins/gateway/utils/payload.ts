@@ -26,7 +26,7 @@ export interface ResumeData {
 	sequence: number
 }
 
-export function validatePayload(data: string): GatewayPayload | null {
+export const validatePayload = (data: string): GatewayPayload | null => {
 	try {
 		const payload = JSON.parse(data) as GatewayPayload
 
@@ -52,7 +52,7 @@ export function validatePayload(data: string): GatewayPayload | null {
 	}
 }
 
-export function createIdentifyPayload(data: IdentifyData): GatewayPayload {
+export const createIdentifyPayload = (data: IdentifyData): GatewayPayload => {
 	return {
 		op: GatewayOpcodes.Identify,
 		d: {
@@ -64,7 +64,7 @@ export function createIdentifyPayload(data: IdentifyData): GatewayPayload {
 	}
 }
 
-export function createResumePayload(data: ResumeData): GatewayPayload {
+export const createResumePayload = (data: ResumeData): GatewayPayload => {
 	return {
 		op: GatewayOpcodes.Resume,
 		d: {
@@ -75,27 +75,27 @@ export function createResumePayload(data: ResumeData): GatewayPayload {
 	}
 }
 
-export function createUpdatePresencePayload(
+export const createUpdatePresencePayload = (
 	data: UpdatePresenceData
-): GatewayPayload {
+): GatewayPayload => {
 	return {
 		op: GatewayOpcodes.PresenceUpdate,
 		d: data
 	}
 }
 
-export function createUpdateVoiceStatePayload(
+export const createUpdateVoiceStatePayload = (
 	data: UpdateVoiceStateData
-): GatewayPayload {
+): GatewayPayload => {
 	return {
 		op: GatewayOpcodes.VoiceStateUpdate,
 		d: data
 	}
 }
 
-export function createRequestGuildMembersPayload(
+export const createRequestGuildMembersPayload = (
 	data: RequestGuildMembersData
-): GatewayPayload {
+): GatewayPayload => {
 	return {
 		op: GatewayOpcodes.RequestGuildMembers,
 		d: data

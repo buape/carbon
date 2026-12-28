@@ -4,7 +4,7 @@ import { InteractionTestRunner } from "./interactionRunner.js"
 import { CarbonTestRecorder } from "./recorder.js"
 import type { TestCarbonOptions } from "./types.js"
 
-export function testCarbon(client: Client, options: TestCarbonOptions = {}) {
+export const testCarbon = (client: Client, options: TestCarbonOptions = {}) => {
 	const discord = new FakeDiscord(options.strict ?? true)
 	const recorder = new CarbonTestRecorder(options.throwHandlerErrors ?? true)
 	let disposeHooks = client.useTestHooks(recorder.hooks)

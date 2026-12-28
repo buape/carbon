@@ -13,6 +13,10 @@ import {
 	cacheTypes
 } from "./types.js"
 
+type GatewayCacheEvent = {
+	[T in ListenerEventType]: [T, ListenerEventRawData[T]]
+}[ListenerEventType]
+
 const defaultTypeOptions = {
 	maxSize: 10_000,
 	ttl: 0
@@ -124,13 +128,10 @@ export class CacheManager {
 		data: ListenerEventRawData[T]
 	): void {
 		if (!this.enabled) return
-		void this.applyGatewayEvent(type, data as Record<string, unknown>)
+		void this.applyGatewayEvent([type, data] as GatewayCacheEvent)
 	}
 
-	private async applyGatewayEvent(
-		type: ListenerEventType,
-		data: Record<string, unknown>
-	) {
+	private async applyGatewayEvent([type, data]: GatewayCacheEvent) {
 		switch (type) {
 			case "CHANNEL_CREATE":
 			case "CHANNEL_UPDATE":
@@ -201,24 +202,22 @@ export class CacheManager {
 		}
 	}
 
-	private async setById<T>(
+	private async setById<T extends { id: string }>(
 		namespace: CacheNamespace<T>,
-		data: Record<string, unknown>
+		data: T
 	) {
-		if (typeof data.id === "string") await namespace.set(data.id, data as T)
+		if (typeof data.id === "string") await namespace.set(data.id, data)
 	}
 
-	private async setGuildChildren(data: Record<string, unknown>) {
+	private async setGuildChildren(data: ListenerEventRawData["GUILD_CREATE"]) {
 		if (typeof data.id !== "string") return
 		const guildId = data.id
-		const channels = data.channels as CachePayloadMap["channels"][] | undefined
-		const threads = data.threads as CachePayloadMap["channels"][] | undefined
-		const roles = data.roles as CachePayloadMap["roles"][] | undefined
-		const members = data.members as CachePayloadMap["members"][] | undefined
-		const emojis = data.emojis as CachePayloadMap["emojis"][] | undefined
-		const scheduledEvents = data.guild_scheduled_events as
-			| CachePayloadMap["scheduledEvents"][]
-			| undefined
+		const channels = data.channels
+		const threads = data.threads
+		const roles = data.roles
+		const members = data.members
+		const emojis = data.emojis
+		const scheduledEvents = data.guild_scheduled_events
 
 		await Promise.all([
 			...(channels ?? []).map((channel) =>
@@ -251,30 +250,36 @@ export class CacheManager {
 
 	private async deleteById<T>(
 		namespace: CacheNamespace<T>,
-		data: Record<string, unknown>
+		data: { id: string }
 	) {
 		if (typeof data.id === "string") await namespace.delete(data.id)
 	}
 
-	private async setMember(data: Record<string, unknown>) {
-		const user = data.user as CachePayloadMap["users"] | undefined
+	private async setMember(
+		data: ListenerEventRawData["GUILD_MEMBER_ADD" | "GUILD_MEMBER_UPDATE"]
+	) {
+		const user = data.user
 		if (!user || typeof data.guild_id !== "string") return
 		await this.users.set(user.id, user)
 		await this.members.set(
 			`${data.guild_id}:${user.id}`,
-			data as unknown as CachePayloadMap["members"]
+			data as CachePayloadMap["members"]
 		)
 	}
 
-	private async deleteMember(data: Record<string, unknown>) {
-		const user = data.user as CachePayloadMap["users"] | undefined
+	private async deleteMember(
+		data: ListenerEventRawData["GUILD_MEMBER_REMOVE"]
+	) {
+		const user = data.user
 		if (!user || typeof data.guild_id !== "string") return
 		await this.users.set(user.id, user)
 		await this.members.delete(`${data.guild_id}:${user.id}`)
 	}
 
-	private async setMemberChunk(data: Record<string, unknown>) {
-		const members = data.members as CachePayloadMap["members"][] | undefined
+	private async setMemberChunk(
+		data: ListenerEventRawData["GUILD_MEMBERS_CHUNK"]
+	) {
+		const members = data.members
 		if (!members || typeof data.guild_id !== "string") return
 		await Promise.all(
 			members.map(async (member) => {
@@ -284,20 +289,24 @@ export class CacheManager {
 		)
 	}
 
-	private async setRole(data: Record<string, unknown>) {
-		const role = data.role as CachePayloadMap["roles"] | undefined
+	private async setRole(
+		data: ListenerEventRawData["GUILD_ROLE_CREATE" | "GUILD_ROLE_UPDATE"]
+	) {
+		const role = data.role
 		if (!role || typeof data.guild_id !== "string") return
 		await this.roles.set(`${data.guild_id}:${role.id}`, role)
 	}
 
-	private async deleteRole(data: Record<string, unknown>) {
+	private async deleteRole(data: ListenerEventRawData["GUILD_ROLE_DELETE"]) {
 		if (typeof data.guild_id !== "string" || typeof data.role_id !== "string")
 			return
 		await this.roles.delete(`${data.guild_id}:${data.role_id}`)
 	}
 
-	private async setEmojiList(data: Record<string, unknown>) {
-		const emojis = data.emojis as CachePayloadMap["emojis"][] | undefined
+	private async setEmojiList(
+		data: ListenerEventRawData["GUILD_EMOJIS_UPDATE"]
+	) {
+		const emojis = data.emojis
 		const guildId = data.guild_id
 		if (!emojis || typeof guildId !== "string") return
 
@@ -323,31 +332,32 @@ export class CacheManager {
 		this.emojiIdsByGuild.set(guildId, emojiIds)
 	}
 
-	private async setScheduledEvent(data: Record<string, unknown>) {
+	private async setScheduledEvent(
+		data: ListenerEventRawData["GUILD_SCHEDULED_EVENT_CREATE"]
+	) {
 		if (typeof data.guild_id !== "string" || typeof data.id !== "string") return
-		await this.scheduledEvents.set(
-			`${data.guild_id}:${data.id}`,
-			data as unknown as CachePayloadMap["scheduledEvents"]
-		)
+		await this.scheduledEvents.set(`${data.guild_id}:${data.id}`, data)
 	}
 
-	private async deleteScheduledEvent(data: Record<string, unknown>) {
+	private async deleteScheduledEvent(
+		data: ListenerEventRawData["GUILD_SCHEDULED_EVENT_DELETE"]
+	) {
 		if (typeof data.guild_id !== "string" || typeof data.id !== "string") return
 		await this.scheduledEvents.delete(`${data.guild_id}:${data.id}`)
 	}
 
-	private async setMessage(data: Record<string, unknown>) {
+	private async setMessage(data: ListenerEventRawData["MESSAGE_CREATE"]) {
 		if (typeof data.channel_id !== "string" || typeof data.id !== "string")
 			return
 		await this.messages.set(
 			`${data.channel_id}:${data.id}`,
-			data as unknown as CachePayloadMap["messages"]
+			data as CachePayloadMap["messages"]
 		)
-		const author = data.author as CachePayloadMap["users"] | undefined
+		const author = data.author
 		if (author) await this.users.set(author.id, author)
 	}
 
-	private async updateMessage(data: Record<string, unknown>) {
+	private async updateMessage(data: ListenerEventRawData["MESSAGE_UPDATE"]) {
 		if (typeof data.channel_id !== "string" || typeof data.id !== "string")
 			return
 		const key = `${data.channel_id}:${data.id}`
@@ -357,18 +367,20 @@ export class CacheManager {
 			...existing,
 			...data
 		})
-		const author = data.author as CachePayloadMap["users"] | undefined
+		const author = data.author
 		if (author) await this.users.set(author.id, author)
 	}
 
-	private async deleteMessage(data: Record<string, unknown>) {
+	private async deleteMessage(data: ListenerEventRawData["MESSAGE_DELETE"]) {
 		if (typeof data.channel_id !== "string" || typeof data.id !== "string")
 			return
 		await this.messages.delete(`${data.channel_id}:${data.id}`)
 	}
 
-	private async deleteMessageBulk(data: Record<string, unknown>) {
-		const ids = data.ids as string[] | undefined
+	private async deleteMessageBulk(
+		data: ListenerEventRawData["MESSAGE_DELETE_BULK"]
+	) {
+		const ids = data.ids
 		if (!ids || typeof data.channel_id !== "string") return
 		await Promise.all(
 			ids.map((id) => this.messages.delete(`${data.channel_id}:${id}`))

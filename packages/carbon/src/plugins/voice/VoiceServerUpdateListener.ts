@@ -1,5 +1,5 @@
 import type { Client } from "../../classes/Client.js"
-import { VoiceServerUpdateListener } from "../../classes/Listener.js"
+import { VoiceServerUpdateListener } from "../../classes/listeners/Voice.js"
 import type { ListenerEventData } from "../../types/index.js"
 import type { VoicePlugin } from "./VoicePlugin.js"
 

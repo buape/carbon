@@ -13,7 +13,10 @@ class PrecheckPass extends Command {
 	}
 
 	async run(interaction: CommandInteraction): Promise<void> {
-		await interaction.reply({ content: "Precheck passed!" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Precheck passed!"
+		})
 	}
 }
 
@@ -25,6 +28,7 @@ class PrecheckUsername extends Command {
 		if (!interaction.user) return false
 		if (!interaction.user.username.toLowerCase().startsWith("a")) {
 			return interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "Your username does not start with 'a'!"
 			})
 		}
@@ -32,7 +36,10 @@ class PrecheckUsername extends Command {
 	}
 
 	async run(interaction: CommandInteraction): Promise<void> {
-		await interaction.reply({ content: "Your username starts with 'a'!" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Your username starts with 'a'!"
+		})
 	}
 }
 

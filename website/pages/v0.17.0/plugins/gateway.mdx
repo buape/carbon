@@ -5,7 +5,7 @@ description: How to use the Gateway plugin in Carbon to receive non-webhook even
 
 If you've been around Discord bots for a while, you're probably familiar with the Gateway - it's the WebSocket connection that bots use to receive real-time events from Discord. While HTTP interactions are great for slash commands and buttons, sometimes you need to know when a user joins a server, when a message is sent, or when someone's voice state changes. That's where the Gateway plugin comes in.
 
-Carbon provides two plugins for handling Gateway connections: the `GatewayPlugin` for single-process bots and the `ShardingPlugin` for when your bot grows bigger. Let's dive into how they work and when to use each one.
+Use `GatewayPlugin` for a single-process bot with one Gateway connection. Use `ShardingPlugin` when your bot needs to manage multiple Gateway connections.
 
 ## The Basics
 

@@ -61,7 +61,6 @@ export interface Route {
 }
 
 export interface Context {
-	// biome-ignore lint/suspicious/noExplicitAny: true any
-	waitUntil?(promise: Promise<any>): void
+	waitUntil?(promise: Promise<unknown>): void
 	env?: unknown
 }

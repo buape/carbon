@@ -7,7 +7,7 @@ vi.mock("../../src/plugins/paginator/index.js", () => ({}))
 
 import { createHandler } from "../../src/adapters/fetch/index.js"
 import { Client } from "../../src/classes/Client.js"
-import type { ClientManager } from "../../src/plugins/client-manager/ClientManager.js"
+import { ClientManager } from "../../src/plugins/client-manager/ClientManager.js"
 
 describe("fetch adapter handler", () => {
 	test("routes client requests using baseUrl path", async () => {
@@ -15,6 +15,7 @@ describe("fetch adapter handler", () => {
 			{
 				baseUrl: "https://example.com/bot",
 				clientId: "123",
+				clientSecret: "unused",
 				deploySecret: "secret",
 				publicKey: "public",
 				token: "token",
@@ -42,6 +43,7 @@ describe("fetch adapter handler", () => {
 			{
 				baseUrl: "https://example.com/bot",
 				clientId: "123",
+				clientSecret: "unused",
 				deploySecret: "secret",
 				publicKey: "public",
 				token: "token",
@@ -64,12 +66,18 @@ describe("fetch adapter handler", () => {
 	})
 
 	test("delegates to client manager handleRequest", async () => {
+		const manager = new ClientManager(
+			{
+				baseUrl: "https://example.com",
+				deploySecret: "secret",
+				sharedOptions: { clientSecret: "unused" }
+			},
+			{},
+			[]
+		)
 		const handleRequest = vi
-			.fn()
+			.spyOn(manager, "handleRequest")
 			.mockResolvedValue(new Response("ok", { status: 200 }))
-		const manager = {
-			handleRequest
-		} as unknown as ClientManager
 		const handler = createHandler(manager)
 
 		const response = await handler(

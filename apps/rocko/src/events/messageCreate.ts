@@ -10,7 +10,10 @@ export class MessageCreate extends MessageCreateListener {
 			data.message.channelId === "1229597822907580488" &&
 			data.author.id !== client.clientId
 		) {
-			await data.message.reply(`Echo: ${data.content}`)
+			await data.message.reply({
+				content: `Echo: ${data.content}`,
+				allowedMentions: { parse: [] }
+			})
 		}
 		console.log(`Message created: ${data.content}`)
 	}

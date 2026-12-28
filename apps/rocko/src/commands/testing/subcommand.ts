@@ -10,7 +10,10 @@ class Command1 extends Command {
 	defer = true
 
 	async run(interaction: CommandInteraction) {
-		await interaction.reply({ content: "Subcommand 1" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Subcommand 1"
+		})
 	}
 }
 
@@ -20,7 +23,10 @@ class Command2 extends Command {
 	defer = true
 
 	async run(interaction: CommandInteraction) {
-		await interaction.reply({ content: "Subcommand 2" })
+		await interaction.reply({
+			allowedMentions: { parse: [] },
+			content: "Subcommand 2"
+		})
 	}
 }
 

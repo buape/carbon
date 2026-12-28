@@ -1,4 +1,5 @@
 import { Routes } from "discord-api-types/v10"
+import { resolveRequestPathname } from "../../utils/requestPath.js"
 import type { Context, Route } from "../../abstracts/Plugin.js"
 import {
 	Client,
@@ -357,6 +358,14 @@ export class ClientManager {
 		})
 	}
 
+	private async drainRejectedRequest(req: Request): Promise<void> {
+		try {
+			await req.text()
+		} catch {
+			this.logger.debug("Could not drain rejected request body")
+		}
+	}
+
 	/**
 	 * Deploy all applications
 	 */
@@ -365,7 +374,7 @@ export class ClientManager {
 			const url = new URL(req.url)
 			const secret = url.searchParams.get("secret")
 			if (secret !== this.deploySecret) {
-				await req.text().catch(() => {})
+				await this.drainRejectedRequest(req)
 				return new Response("Unauthorized", { status: 401 })
 			}
 		}
@@ -400,30 +409,29 @@ export class ClientManager {
 		const url = new URL(req.url, "http://localhost")
 		const pathname = resolveRequestPathname(new URL(this.baseUrl), url)
 		if (!pathname) {
-			await req.text().catch(() => {})
+			await this.drainRejectedRequest(req)
 			return new Response("Not Found: Invalid base URL", { status: 404 })
 		}
 
-		const truePathname = pathname
-		if (truePathname === "/deploy" && req.method === "GET") {
+		if (pathname === "/deploy" && req.method === "GET") {
 			return this.handleGlobalDeploy(req)
 		}
 
-		const pathParts = truePathname.split("/").filter(Boolean)
+		const pathParts = pathname.split("/").filter(Boolean)
 		if (pathParts.length < 2) {
-			await req.text().catch(() => {})
+			await this.drainRejectedRequest(req)
 			return new Response("Bad Request: Invalid path format", { status: 400 })
 		}
 
 		const clientId = pathParts[0]
 		if (!clientId) {
-			await req.text().catch(() => {})
+			await this.drainRejectedRequest(req)
 			return new Response("Bad Request: Missing client ID", { status: 400 })
 		}
 
 		const client = this.getClient(clientId)
 		if (!client) {
-			await req.text().catch(() => {})
+			await this.drainRejectedRequest(req)
 			return new Response(
 				`Not Found: No application with client ID ${clientId}`,
 				{
@@ -438,7 +446,7 @@ export class ClientManager {
 		)
 
 		if (!route) {
-			await req.text().catch(() => {})
+			await this.drainRejectedRequest(req)
 			return new Response(
 				`Not Found: No route ${req.method} ${remainingPath}`,
 				{
@@ -450,7 +458,7 @@ export class ClientManager {
 		if (route.protected) {
 			const secret = url.searchParams.get("secret")
 			if (secret !== client.options.deploySecret) {
-				await req.text().catch(() => {})
+				await this.drainRejectedRequest(req)
 				return new Response("Unauthorized", { status: 401 })
 			}
 		}
@@ -519,12 +527,4 @@ export class ClientManager {
 	protected isValidClientId(id: string): boolean {
 		return /^\d{17,19}$/.test(id)
 	}
-}
-
-function resolveRequestPathname(baseUrl: URL, reqUrl: URL) {
-	// Need to use pathname only due to host name being different in Cloudflare Tunnel
-	const basePathname = baseUrl.pathname.replace(/\/$/, "")
-	const reqPathname = reqUrl.pathname.replace(/\/$/, "")
-	if (!reqPathname.startsWith(basePathname)) return null
-	return reqPathname.slice(basePathname.length)
 }

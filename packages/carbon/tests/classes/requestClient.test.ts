@@ -449,31 +449,19 @@ test("RequestClient: wakeup timer reschedules when a shorter wait appears", asyn
 			}
 		})
 
-		const internals = requestClient as unknown as {
-			getRouteKey(method: string, path: string): string
-			bucketStates: Map<
-				string,
-				{
-					delayUntil: number
-					extraBackoff: number
-					remaining: number
-				}
-			>
-		}
-
 		const now = Date.now()
-		const longRoute = internals.getRouteKey("GET", "/channels/111/messages")
-		const shortRoute = internals.getRouteKey("GET", "/channels/222/messages")
-		internals.bucketStates.set(longRoute, {
-			delayUntil: now + 1_000,
-			extraBackoff: 0,
-			remaining: 0
-		})
-		internals.bucketStates.set(shortRoute, {
-			delayUntil: now + 100,
-			extraBackoff: 0,
-			remaining: 0
-		})
+		// Seed both buckets before queuing requests to control their wakeup times.
+		for (const [path, delay] of [
+			["/channels/111/messages", 1_000],
+			["/channels/222/messages", 100]
+		] as const) {
+			const route = requestClient["getRouteKey"]("GET", path)
+			requestClient["bucketStates"].set(route, {
+				delayUntil: now + delay,
+				extraBackoff: 0,
+				remaining: 0
+			})
+		}
 
 		const longRequest = requestClient.get("/channels/111/messages")
 		const shortRequest = requestClient.get("/channels/222/messages")

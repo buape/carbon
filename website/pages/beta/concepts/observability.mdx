@@ -38,7 +38,7 @@ class ObservabilityPlugin extends Plugin {
 const client = new Client(options, handlers, [new ObservabilityPlugin()])
 ```
 
-Call `dispose()` when the plugin is no longer needed. Carbon does not currently call plugin shutdown hooks.
+Your application is responsible for plugin cleanup. Call `dispose()` to remove the middleware and event listener when you stop using the plugin.
 
 Middleware wraps operations in registration order. Call `next()` once and return its result. Middleware errors propagate to the operation. Errors thrown by `onEvent()` listeners are ignored so they do not interrupt bot work.
 
@@ -48,12 +48,12 @@ Middleware wraps operations in registration order. Call `next()` once and return
 
 Carbon currently instruments:
 
-- `http.server.request` — requests handled by the fetch adapter, including `ClientManager` routes.
-- `discord.webhook.event` and `discord.webhook.interaction` — incoming Discord webhooks.
+- `http.server.request`: Requests handled by the fetch adapter, including `ClientManager` routes.
+- `discord.webhook.event` and `discord.webhook.interaction`: Incoming Discord webhooks.
 - `discord.interaction.command`, `discord.interaction.autocomplete`, `discord.interaction.component`, and `discord.interaction.modal`.
-- `discord.gateway.listener` — listener execution, with event type, queue lane, and listener name.
-- `discord.rest.request` — Discord REST calls, including time spent waiting in Carbon's request queue.
-- `discord.gateway.discover` — gateway metadata lookup.
+- `discord.gateway.listener`: Listener execution, with event type, queue lane, and listener name.
+- `discord.rest.request`: Discord REST calls, including time spent waiting in Carbon's request queue.
+- `discord.gateway.discover`: Gateway metadata lookup.
 
 ## Framework events
 

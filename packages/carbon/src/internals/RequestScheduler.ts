@@ -2,19 +2,22 @@ import type { RuntimeProfile } from "../classes/RequestClient.js"
 
 export type RequestLane = "critical" | "standard" | "background"
 
-export type RequestSchedulerLaneOptions = {
-	weight?: number
-	maxQueueSize?: number
-	staleAfterMs?: number
-}
-
 export type RequestSchedulerOptions = {
 	maxConcurrency?: number
 	maxRateLimitRetries?: number
-	lanes?: Partial<Record<RequestLane, RequestSchedulerLaneOptions>>
+	lanes?: Partial<
+		Record<
+			RequestLane,
+			{
+				weight?: number
+				maxQueueSize?: number
+				staleAfterMs?: number
+			}
+		>
+	>
 }
 
-export const requestSchedulerProfileDefaults = {
+const requestSchedulerProfileDefaults = {
 	serverless: {
 		maxConcurrency: 3,
 		maxRateLimitRetries: 2,
@@ -49,21 +52,21 @@ export const requestSchedulerProfileDefaults = {
 	}
 >
 
-function assertPositiveInteger(name: string, value: number | undefined) {
+const assertPositiveInteger = (name: string, value: number | undefined) => {
 	if (value === undefined) return
 	if (!Number.isInteger(value) || value < 1) {
 		throw new Error(`${name} must be an integer greater than or equal to 1`)
 	}
 }
 
-function assertNonNegativeInteger(name: string, value: number | undefined) {
+const assertNonNegativeInteger = (name: string, value: number | undefined) => {
 	if (value === undefined) return
 	if (!Number.isInteger(value) || value < 0) {
 		throw new Error(`${name} must be a non-negative integer`)
 	}
 }
 
-export function normalizeRequestSchedulerOptions({
+const normalizeRequestSchedulerOptions = ({
 	runtimeProfile,
 	maxQueueSize,
 	scheduler
@@ -71,7 +74,7 @@ export function normalizeRequestSchedulerOptions({
 	runtimeProfile: RuntimeProfile
 	maxQueueSize?: number
 	scheduler?: RequestSchedulerOptions
-}) {
+}) => {
 	assertPositiveInteger("scheduler.maxConcurrency", scheduler?.maxConcurrency)
 	assertNonNegativeInteger(
 		"scheduler.maxRateLimitRetries",
@@ -196,16 +199,13 @@ export class RequestScheduler<
 		}
 	>
 
-	constructor(config: {
-		lanes: Record<
-			RequestLane,
-			{
-				weight: number
-				maxQueueSize: number
-				staleAfterMs?: number
-			}
-		>
-	}) {
+	readonly maxConcurrency: number
+	readonly maxRateLimitRetries: number
+
+	constructor(options: Parameters<typeof normalizeRequestSchedulerOptions>[0]) {
+		const config = normalizeRequestSchedulerOptions(options)
+		this.maxConcurrency = config.maxConcurrency
+		this.maxRateLimitRetries = config.maxRateLimitRetries
 		this.laneConfig = config.lanes
 		for (const lane of ["critical", "standard", "background"] as const) {
 			for (let i = 0; i < this.laneConfig[lane].weight; i += 1) {

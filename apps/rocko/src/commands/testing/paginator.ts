@@ -1,8 +1,9 @@
 import {
 	Command,
 	type CommandInteraction,
-	Embed,
-	Paginator
+	Container,
+	Paginator,
+	TextDisplay
 } from "@buape/carbon"
 
 export default class PaginatorCommand extends Command {
@@ -10,29 +11,23 @@ export default class PaginatorCommand extends Command {
 	description = "Test the paginator with go-to-page functionality"
 
 	async run(interaction: CommandInteraction) {
-		// Create multiple pages for testing
-		const pages = Array.from({ length: 10 }, (_, i) => {
-			const embed = new Embed()
-			embed.title = `Page ${i + 1}`
-			embed.description = `This is page ${i + 1} out of 10 pages.`
-			embed.color = 0x3498db
-			embed.fields = [
-				{
-					name: "Page Info",
-					value: "You can navigate using the buttons below.",
-					inline: false
-				},
-				{
-					name: "Go-to-Page",
-					value: `Click the page number button (${i + 1} / 10) to jump to a specific page!`,
-					inline: false
-				}
+		const pageCount = 10
+		const pages = Array.from({ length: pageCount }, (_, index) => ({
+			allowedMentions: { parse: [] },
+			components: [
+				new Container(
+					[
+						new TextDisplay(
+							`## Page ${index + 1}\nThis is page ${index + 1} out of ${pageCount} pages.`
+						),
+						new TextDisplay(
+							"Use the buttons below to navigate. Click the page number to jump to a specific page."
+						)
+					],
+					{ accentColor: 0x3498db }
+				)
 			]
-
-			return {
-				embeds: [embed]
-			}
-		})
+		}))
 
 		const paginator = new Paginator(pages, {
 			client: interaction.client,

@@ -7,7 +7,6 @@ import GatewayTestCommand from "./commands/gateway-test.js"
 import MiddlewareCommand from "./commands/middleware.js"
 import PingCommand from "./commands/ping.js"
 import VoiceConnectCommand from "./commands/voice-connect.js"
-// import { MessageCreate } from "./events/messageCreate.js"
 import { Ready } from "./events/ready.js"
 
 const globalCommandMiddleware = {
@@ -38,10 +37,7 @@ const client = new Client(
 			new VoiceConnectCommand(),
 			new MiddlewareCommand()
 		],
-		listeners: [
-			new Ready()
-			// new MessageCreate()
-		]
+		listeners: [new Ready()]
 	},
 	[
 		new ShardingPlugin({

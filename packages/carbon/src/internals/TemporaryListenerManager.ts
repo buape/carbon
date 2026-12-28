@@ -1,15 +1,16 @@
 import type { AnyListener } from "../abstracts/BaseListener.js"
 import type { Client } from "../classes/Client.js"
 
-interface TemporaryListenerEntry {
-	listener: AnyListener
-	timeout: ReturnType<typeof setTimeout>
-	timestamp: number
-}
-
 export class TemporaryListenerManager {
 	private client: Client
-	private listeners: Map<string, TemporaryListenerEntry> = new Map()
+	private listeners = new Map<
+		string,
+		{
+			listener: AnyListener
+			timeout: ReturnType<typeof setTimeout>
+			timestamp: number
+		}
+	>()
 	private defaultTimeout: number
 
 	constructor(client: Client, defaultTimeout = 300000) {

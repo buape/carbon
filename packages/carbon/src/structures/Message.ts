@@ -3,7 +3,7 @@ import {
 	type APIMessage,
 	type APIReaction,
 	type APIThreadChannel,
-	type ChannelType,
+	ChannelType,
 	ComponentType,
 	type MessageFlags,
 	MessageReferenceType,
@@ -16,7 +16,6 @@ import {
 import { Base } from "../abstracts/Base.js"
 import type { Client } from "../classes/Client.js"
 import { Embed } from "../classes/Embed.js"
-import { channelFactory } from "../functions/channelFactory.js"
 import type {
 	ApplicationId,
 	BrandedAPIAttachment,
@@ -92,8 +91,7 @@ export class Message<IsPartial extends boolean = false> extends Base {
 	readonly channelId: ChannelId
 
 	/**
-	 * Whether the message is a partial message (meaning it does not have all the data).
-	 * If this is true, you should use {@link Message.fetch} to get the full data of the message.
+	 * Whether the message is partial. Use {@link Message.fetch} to load the full data.
 	 */
 	get partial(): IsPartial {
 		return (this._rawData === null) as never
@@ -310,13 +308,14 @@ export class Message<IsPartial extends boolean = false> extends Base {
 		> | null
 	> {
 		if (!this.rawData) return null as never
-		if (!this._rawData?.thread) return null
-		return channelFactory(
-			this.client,
-			this._rawData?.thread
-		) as GuildThreadChannel<
-			ChannelType.PublicThread | ChannelType.AnnouncementThread
-		>
+		const thread = this._rawData?.thread
+		if (
+			thread?.type !== ChannelType.PublicThread &&
+			thread?.type !== ChannelType.AnnouncementThread
+		) {
+			return null
+		}
+		return new GuildThreadChannel(this.client, thread)
 	}
 
 	/**

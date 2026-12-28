@@ -11,12 +11,9 @@ export abstract class UserSelectMenu extends AnySelectMenu {
 	readonly isV2 = false
 	defaultValues?: APIUserSelectComponent["default_values"]
 	run(
-		interaction: UserSelectMenuInteraction,
-		data: ComponentData
+		_interaction: UserSelectMenuInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 

@@ -263,9 +263,9 @@ export class FakeDiscord {
 		) {
 			const id = path.split("/")[2] ?? ""
 			const channel = {
-				...(this.channels.get(id) as object),
+				...this.channels.get(id),
 				...this.asRecord(body)
-			} as unknown as APIChannel
+			} as APIChannel
 			this.channels.set(id, channel)
 			return json(channel)
 		}

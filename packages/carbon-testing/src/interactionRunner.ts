@@ -14,14 +14,6 @@ import type { FakeDiscord } from "./fakeDiscord.js"
 import type { CarbonTestRecorder } from "./recorder.js"
 import { generateSnowflake } from "./snowflake.js"
 
-const testCommandId = generateSnowflake({ increment: 101 })
-const testUserId = generateSnowflake({ increment: 102 })
-const testBotId = generateSnowflake({ increment: 103 })
-const testGuildId = generateSnowflake({ increment: 104 })
-const testChannelId = generateSnowflake({ increment: 105 })
-const testMessageId = generateSnowflake({ increment: 106 })
-const testInteractionId = generateSnowflake({ increment: 107 })
-
 import type {
 	AutocompleteInteractionOptions,
 	CommandInteractionOptions,
@@ -30,8 +22,34 @@ import type {
 	InteractionRunResult,
 	ModalSubmitOptions,
 	RecordedResponse,
+	TestMember,
 	TestUser
 } from "./types.js"
+
+const testCommandId = generateSnowflake({ increment: 101 })
+const testUserId = generateSnowflake({ increment: 102 })
+const testBotId = generateSnowflake({ increment: 103 })
+const testGuildId = generateSnowflake({ increment: 104 })
+const testChannelId = generateSnowflake({ increment: 105 })
+const testMessageId = generateSnowflake({ increment: 106 })
+const testInteractionId = generateSnowflake({ increment: 107 })
+
+// Fixtures omit Discord metadata and may supply only a partial guild member.
+const toAPIInteraction = (
+	payload: Pick<
+		APIInteraction,
+		"id" | "application_id" | "type" | "token" | "version"
+	> &
+		Partial<
+			Pick<
+				APIInteraction,
+				"guild_id" | "channel_id" | "channel" | "user" | "message"
+			>
+		> & {
+			data: object
+			member?: TestMember
+		}
+) => payload as APIInteraction
 
 export class InteractionTestRunner {
 	constructor(
@@ -128,8 +146,8 @@ export class InteractionTestRunner {
 			options: this.options(options.options, options.focused),
 			resolved: options.resolved
 		}
-		return {
-			id: options.id ?? this.id(undefined, testInteractionId),
+		return toAPIInteraction({
+			id: options.id ?? testInteractionId,
 			application_id: this.client.clientId,
 			type: autocomplete
 				? InteractionType.ApplicationCommandAutocomplete
@@ -140,9 +158,9 @@ export class InteractionTestRunner {
 			channel: channelId ? this.discord.channels.get(channelId) : undefined,
 			member: guildId ? { user, roles: [], ...options.member } : undefined,
 			user: guildId ? undefined : user,
-			token: options.token ?? this.id(undefined, "token"),
+			token: options.token ?? "token",
 			version: 1
-		} as unknown as APIInteraction
+		})
 	}
 
 	private componentInteraction(
@@ -167,8 +185,8 @@ export class InteractionTestRunner {
 			component_type: componentType,
 			values: options.values
 		}
-		return {
-			id: this.id(undefined, testInteractionId),
+		return toAPIInteraction({
+			id: testInteractionId,
 			application_id: this.client.clientId,
 			type: InteractionType.MessageComponent,
 			data,
@@ -178,9 +196,9 @@ export class InteractionTestRunner {
 			channel: channelId ? this.discord.channels.get(channelId) : undefined,
 			member: guildId ? { user, roles: [] } : undefined,
 			user: guildId ? undefined : user,
-			token: this.id(undefined, "token"),
+			token: "token",
 			version: 1
-		} as unknown as APIInteraction
+		})
 	}
 
 	private modalInteraction(options: ModalSubmitOptions): APIInteraction {
@@ -192,8 +210,8 @@ export class InteractionTestRunner {
 			options.channel,
 			message?.channel_id ?? testChannelId
 		)
-		return {
-			id: this.id(undefined, testInteractionId),
+		return toAPIInteraction({
+			id: testInteractionId,
 			application_id: this.client.clientId,
 			type: InteractionType.ModalSubmit,
 			data: {
@@ -207,9 +225,9 @@ export class InteractionTestRunner {
 			channel: channelId ? this.discord.channels.get(channelId) : undefined,
 			member: guildId ? { user, roles: [] } : undefined,
 			user: guildId ? undefined : user,
-			token: this.id(undefined, "token"),
+			token: "token",
 			version: 1
-		} as unknown as APIInteraction
+		})
 	}
 
 	private options(

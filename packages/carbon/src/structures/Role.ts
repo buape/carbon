@@ -15,7 +15,6 @@ import type {
 	RoleIdLike
 } from "../types/index.js"
 import { buildCDNUrl, type CDNUrlOptions } from "../utils/index.js"
-import { Guild } from "./Guild.js"
 
 export class Role<IsPartial extends boolean = false> extends Base {
 	constructor(
@@ -78,8 +77,7 @@ export class Role<IsPartial extends boolean = false> extends Base {
 	}
 
 	/**
-	 * Whether the role is a partial role (meaning it does not have all the data).
-	 * If this is true, you should use {@link Role.fetch} to get the full data of the role.
+	 * Whether the role is partial. Use {@link Role.fetch} to load the full data.
 	 */
 	get partial(): IsPartial {
 		return (this._rawData === null) as never
@@ -342,6 +340,7 @@ export class Role<IsPartial extends boolean = false> extends Base {
 	 * @returns A Promise that resolves to the number of members with this role
 	 */
 	async fetchMemberCount(): Promise<number> {
+		const { Guild } = await import("./Guild.js")
 		const guild = new Guild<true>(this.client, this.guildId)
 		const roleMemberCounts = await guild.fetchRoleMemberCounts()
 		const roleCount = roleMemberCounts.find((r) => r.id === this.id)

@@ -1,19 +1,23 @@
 import { afterEach, expect, test, vi } from "vitest"
-import { BaseListener } from "../../src/abstracts/BaseListener.js"
+import { Client } from "../../src/classes/Client.js"
+import { GuildDeleteListener } from "../../src/classes/listeners/Guild.js"
 import { EventQueue } from "../../src/internals/EventQueue.js"
 import {
 	ListenerEvent,
 	type ListenerEventAdditionalData,
-	type ListenerEventData,
-	type ListenerEventRawData
+	type ListenerEventData
 } from "../../src/types/index.js"
+
+vi.mock("../../src/structures/Message.js", () => ({
+	Message: class Message {}
+}))
+vi.mock("../../src/plugins/paginator/index.js", () => ({}))
 
 const testEventType = ListenerEvent.GuildDelete
 
 type TestEventType = typeof testEventType
 
-class GuildDeleteTestListener extends BaseListener {
-	readonly type = testEventType
+class GuildDeleteTestListener extends GuildDeleteListener {
 	private onHandle: (
 		data: ListenerEventData[TestEventType] & ListenerEventAdditionalData
 	) => Promise<void>
@@ -32,33 +36,33 @@ class GuildDeleteTestListener extends BaseListener {
 	): Promise<void> {
 		await this.onHandle(data)
 	}
-
-	parseRawData(
-		data: ListenerEventRawData[TestEventType] & ListenerEventAdditionalData
-	): ListenerEventData[TestEventType] {
-		return data as unknown as ListenerEventData[TestEventType]
-	}
 }
+
+const createClient = (listeners: GuildDeleteTestListener[] = []) =>
+	new Client(
+		{
+			baseUrl: "https://example.com",
+			clientId: "c1",
+			clientSecret: "unused",
+			publicKey: "unused",
+			token: "unused",
+			disableDeployRoute: true,
+			runtimeProfile: "persistent"
+		},
+		{ listeners }
+	)
 
 afterEach(() => {
 	vi.useRealTimers()
 })
 
 test("EventQueue: applies global fallback limits to non-critical lanes", () => {
-	const queue = new EventQueue(
-		{
-			listeners: [],
-			options: {
-				runtimeProfile: "persistent"
-			}
-		} as never,
-		{
-			maxQueueSize: 9,
-			maxConcurrency: 3,
-			listenerTimeout: 4567,
-			listenerConcurrency: 2
-		}
-	)
+	const queue = new EventQueue(createClient(), {
+		maxQueueSize: 9,
+		maxConcurrency: 3,
+		listenerTimeout: 4567,
+		listenerConcurrency: 2
+	})
 
 	const laneConfig = queue.getMetrics().laneConfig
 	expect(laneConfig.standard.maxQueueSize).toBe(9)
@@ -78,51 +82,40 @@ test("EventQueue: drops stale background events instead of processing ancient ba
 
 	const listener = new GuildDeleteTestListener(async (data) => {
 		handled += 1
-		if ((data as { marker?: string }).marker === "hold") {
+		if (data.id === "guild-hold") {
 			await new Promise<void>((resolve) => {
 				releaseHold = resolve
 			})
 		}
 	})
 
-	const queue = new EventQueue(
-		{
-			listeners: [listener],
-			options: {
-				runtimeProfile: "persistent"
-			}
-		} as never,
-		{
-			lanes: {
-				background: {
-					maxQueueSize: 10,
-					maxConcurrency: 1,
-					listenerTimeout: 10_000,
-					listenerConcurrency: 1,
-					maxEventAgeMs: 25
-				}
+	const client = createClient([listener])
+	const queue = new EventQueue(client, {
+		lanes: {
+			background: {
+				maxQueueSize: 10,
+				maxConcurrency: 1,
+				listenerTimeout: 10_000,
+				listenerConcurrency: 1,
+				maxEventAgeMs: 25
 			}
 		}
-	)
+	})
 
 	queue.enqueue(
 		{
 			id: "guild-hold",
 			unavailable: true,
-			marker: "hold",
-			clientId: "c1"
-		} as unknown as ListenerEventRawData[TestEventType] &
-			ListenerEventAdditionalData,
+			clientId: client.clientId
+		},
 		testEventType
 	)
 	queue.enqueue(
 		{
 			id: "guild-stale",
 			unavailable: true,
-			marker: "stale",
-			clientId: "c1"
-		} as unknown as ListenerEventRawData[TestEventType] &
-			ListenerEventAdditionalData,
+			clientId: client.clientId
+		},
 		testEventType
 	)
 
@@ -149,33 +142,25 @@ test("EventQueue: listener timeout aborts signal and quarantines zombie work", a
 		})
 	})
 
-	const queue = new EventQueue(
-		{
-			listeners: [listener],
-			options: {
-				runtimeProfile: "persistent"
-			}
-		} as never,
-		{
-			lanes: {
-				background: {
-					maxQueueSize: 10,
-					maxConcurrency: 1,
-					listenerTimeout: 20,
-					listenerConcurrency: 1,
-					maxEventAgeMs: 5000
-				}
+	const client = createClient([listener])
+	const queue = new EventQueue(client, {
+		lanes: {
+			background: {
+				maxQueueSize: 10,
+				maxConcurrency: 1,
+				listenerTimeout: 20,
+				listenerConcurrency: 1,
+				maxEventAgeMs: 5000
 			}
 		}
-	)
+	})
 
 	queue.enqueue(
 		{
 			id: "guild-timeout",
 			unavailable: true,
-			clientId: "c1"
-		} as unknown as ListenerEventRawData[TestEventType] &
-			ListenerEventAdditionalData,
+			clientId: client.clientId
+		},
 		testEventType
 	)
 

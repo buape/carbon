@@ -10,21 +10,18 @@ import {
 	type RESTPostAPIInteractionFollowupJSONBody,
 	Routes
 } from "discord-api-types/v10"
-import {
-	BaseMessageInteractiveComponent,
-	type Client,
-	Collapsible,
-	Container,
-	channelFactory,
-	Embed,
-	Guild,
-	Message,
-	type Modal,
-	Row,
-	Section,
-	User
-} from "../index.js"
+import type { Client } from "../classes/Client.js"
+import { Collapsible } from "../classes/components/Collapsible.js"
+import { Container } from "../classes/components/Container.js"
+import { Row } from "../classes/components/Row.js"
+import { Section } from "../classes/components/Section.js"
+import { Embed } from "../classes/Embed.js"
+import type { Modal } from "../classes/Modal.js"
+import { channelFactory } from "../functions/channelFactory.js"
+import { Guild } from "../structures/Guild.js"
 import { GuildMember } from "../structures/GuildMember.js"
+import { Message } from "../structures/Message.js"
+import { User } from "../structures/User.js"
 import type {
 	APIMessageComponentInteractionData2 as APIMessageComponentInteractionData,
 	APIModalInteractionResponseCallbackData2,
@@ -36,6 +33,7 @@ import type {
 } from "../types/index.js"
 import { serializePayload } from "../utils/index.js"
 import { Base } from "./Base.js"
+import { BaseMessageInteractiveComponent } from "./BaseMessageInteractiveComponent.js"
 
 export type InteractionDefaults = {
 	ephemeral?: boolean
@@ -60,7 +58,7 @@ export abstract class BaseInteraction<
 	 * The raw Discord API data for this interaction
 	 */
 	get rawData(): Readonly<BrandedAPIInteraction<T>> {
-		return this._rawData as unknown as BrandedAPIInteraction<T>
+		return this._rawData as T & BrandedAPIInteraction<T>
 	}
 	/**
 	 * The user who sent the interaction
@@ -422,7 +420,7 @@ export abstract class BaseInteraction<
 	 * @param message The message to edit (defaults to the interaction's original message)
 	 * @param {number} [timeout=300000] After this many milliseconds, the promise will resolve to null
 	 *
-	 * @returns Will return null if the interaction has not yet been replied to or if the message provided no longer exists
+	 * @returns The component result, or null for a missing message.
 	 */
 	async editAndWaitForComponent(
 		data: MessagePayload,

@@ -29,6 +29,4 @@ export const runtimes = [
 	}
 ] as const satisfies { label: string; value: string }[]
 
-export const serverRuntimes: Runtime[] = ["node", "bun", "deno", "forwarder"]
-
 export type Runtime = (typeof runtimes)[number]["value"]

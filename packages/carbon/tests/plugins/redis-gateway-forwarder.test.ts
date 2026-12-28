@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import type { Client } from "../../src/classes/Client.js"
+import { Client } from "../../src/classes/Client.js"
 import {
 	GatewayOpcodes,
 	type GatewayPayload
@@ -8,36 +8,41 @@ import {
 import { RedisStreamGatewayForwarderPlugin } from "../../src/plugins/redis-gateway-forwarder/RedisStreamGatewayForwarderPlugin.js"
 import { RedisStreamGatewayReceiverPlugin } from "../../src/plugins/redis-gateway-forwarder/RedisStreamGatewayReceiverPlugin.js"
 
+vi.mock("../../src/structures/Message.js", () => ({
+	Message: class Message {}
+}))
+vi.mock("../../src/plugins/paginator/index.js", () => ({}))
+
 class MockWebSocket extends EventEmitter {
 	readyState = 1
 	send = vi.fn()
 	close = vi.fn()
 }
 
-function createSenderPlugin(
+const createSenderPlugin = (
 	redis: { xadd: ReturnType<typeof vi.fn> },
 	options: Partial<
 		ConstructorParameters<typeof RedisStreamGatewayForwarderPlugin>[0]
 	> = {}
-) {
+) => {
+	const ws = new MockWebSocket()
 	const plugin = new RedisStreamGatewayForwarderPlugin({
 		intents: 1,
 		redis: redis as never,
-		...options
+		...options,
+		webSocketFactory: () => ws
 	})
-	// Simulate `registerClient` having already derived the stream key.
-	;(plugin as unknown as { streamKey: string }).streamKey = "carbon:events:123"
-	const ws = new MockWebSocket()
-	;(plugin as unknown as { ws: MockWebSocket | null }).ws = ws
-	;(plugin as unknown as { setupWebSocket: () => void }).setupWebSocket()
+	// Seed the key normally derived by registerClient without gateway discovery.
+	plugin["streamKey"] = "carbon:events:123"
+	plugin.connect()
 	return { ws, plugin }
 }
 
-function emitPayload(ws: MockWebSocket, payload: GatewayPayload) {
+const emitPayload = (ws: MockWebSocket, payload: GatewayPayload) => {
 	ws.emit("message", Buffer.from(JSON.stringify(payload)))
 }
 
-function getForwardedEvents(xadd: ReturnType<typeof vi.fn>) {
+const getForwardedEvents = (xadd: ReturnType<typeof vi.fn>) => {
 	return xadd.mock.calls.map((call: unknown[]) => {
 		// call shape is [streamKey, ...maybeMaxlenTriple, id, "type", <type>, "data", <json>, "ts", <ts>]
 		const typeIndex = call.indexOf("type")
@@ -67,7 +72,7 @@ function getForwardedEvents(xadd: ReturnType<typeof vi.fn>) {
 	})
 }
 
-async function flushForwarding() {
+const flushForwarding = async () => {
 	await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
@@ -401,11 +406,23 @@ class FakeRedisStream {
 	}
 }
 
-function fakeClient(clientId: string, handleEvent: ReturnType<typeof vi.fn>) {
-	return {
-		clientId,
-		eventHandler: { handleEvent }
-	} as unknown as Client
+const fakeClient = (
+	clientId: string,
+	handleEvent: Client["eventHandler"]["handleEvent"]
+) => {
+	const client = new Client(
+		{
+			baseUrl: "https://example.com",
+			clientId,
+			clientSecret: "unused",
+			publicKey: "unused",
+			token: "unused",
+			disableDeployRoute: true
+		},
+		{}
+	)
+	vi.spyOn(client.eventHandler, "handleEvent").mockImplementation(handleEvent)
+	return client
 }
 
 describe("RedisStreamGatewayReceiverPlugin", () => {

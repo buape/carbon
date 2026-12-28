@@ -3,14 +3,14 @@ title: Overflow Menu
 description: A compact menu of grouped action items that works in both action rows and section accessories.
 ---
 
-The OverflowMenu component renders a compact menu (accessible behind a "..." control) that contains grouped action items. It works anywhere an action row is allowed — including as a Section trailing accessory — without consuming a full row of space.
+The OverflowMenu component groups action items in a compact menu that opens from the "..." control. Use it anywhere an action row is allowed or as a trailing accessory in a Section, where it takes up less than a full row.
 
 ## Component Structure
 
 An OverflowMenu is made of **groups**, and each group contains **menu action items**:
 
-- `MenuActionItem` — an abstract class you extend with a `customId` and a `run` method. It has a `label`, an optional `description` and `emoji`, and a `style` (`MenuActionItemStyle.Default` or `MenuActionItemStyle.Danger`).
-- `LinkMenuActionItem` — an abstract class for link items. Instead of a `customId` you define a `url`, and its style is always `MenuActionItemStyle.Link`.
+- Extend `MenuActionItem` with a `customId` and a `run` method. Set a `label` and choose `MenuActionItemStyle.Default` or `MenuActionItemStyle.Danger`. You can also set a `description` or `emoji`.
+- Extend `LinkMenuActionItem` with a `url` in place of a `customId`. Its style is always `MenuActionItemStyle.Link`.
 
 Only `MenuActionItem`s produce interactions; link items open their URL directly.
 

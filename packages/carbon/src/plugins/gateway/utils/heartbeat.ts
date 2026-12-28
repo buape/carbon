@@ -16,10 +16,10 @@ export interface HeartbeatOptions {
 	reconnectCallback: () => void
 }
 
-export function startHeartbeat(
+export const startHeartbeat = (
 	manager: HeartbeatManager,
 	options: HeartbeatOptions
-): void {
+): void => {
 	stopHeartbeat(manager)
 	manager.lastHeartbeatAck = true
 
@@ -50,7 +50,7 @@ export function startHeartbeat(
 	}, initialDelay)
 }
 
-export function stopHeartbeat(manager: HeartbeatManager): void {
+export const stopHeartbeat = (manager: HeartbeatManager): void => {
 	if (manager.firstHeartbeatTimeout) {
 		clearTimeout(manager.firstHeartbeatTimeout)
 		manager.firstHeartbeatTimeout = undefined

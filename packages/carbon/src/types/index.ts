@@ -53,8 +53,8 @@ export type ComponentParserResult = {
 }
 
 export type ComponentData<
-	T extends
-		keyof ComponentParserResult["data"] = keyof ComponentParserResult["data"]
+	T extends keyof ComponentParserResult["data"] =
+		keyof ComponentParserResult["data"]
 > = {
 	[K in T]: ComponentParserResult["data"][K]
 }
@@ -537,7 +537,7 @@ export type FileTypeFilter = "image" | "video" | "audio" | `.${string}`
 // internally at Discord, that regex is ^(image|video|audio|\.[\w\-\.]+)$
 
 export type BaseMessageInteractiveComponentConstructor = new (
-	// biome-ignore lint/suspicious/noExplicitAny: This is a constructor
+	// Component constructors accept different arguments.
 	...args: any[]
 ) => BaseMessageInteractiveComponent
 

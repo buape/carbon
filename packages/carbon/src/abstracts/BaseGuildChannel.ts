@@ -18,7 +18,6 @@ import {
 import { Guild } from "../structures/Guild.js"
 import type { GuildCategoryChannel } from "../structures/GuildCategoryChannel.js"
 import { GuildMember } from "../structures/GuildMember.js"
-import { Message } from "../structures/Message.js"
 import { Role } from "../structures/Role.js"
 import { User } from "../structures/User.js"
 import type {
@@ -263,6 +262,7 @@ export abstract class BaseGuildChannel<
 		const data = (await this.client.rest.post(Routes.channelMessages(this.id), {
 			body: serializePayload(message)
 		})) as APIMessage
+		const { Message } = await import("../structures/Message.js")
 		return new Message(this.client, data)
 	}
 

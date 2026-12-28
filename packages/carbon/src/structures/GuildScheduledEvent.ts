@@ -95,8 +95,7 @@ export class GuildScheduledEvent<
 	readonly guildId: GuildId
 
 	/**
-	 * Whether the scheduled event is a partial scheduled event (meaning it does not have all the data).
-	 * If this is true, you should use {@link GuildScheduledEvent.fetch} to get the full data of the scheduled event.
+	 * Whether the scheduled event is partial. Use {@link GuildScheduledEvent.fetch} to load the full data.
 	 */
 	get partial(): IfPartial<IsPartial, false, true> {
 		return (this._rawData === null) as never
@@ -127,7 +126,7 @@ export class GuildScheduledEvent<
 	}
 
 	/**
-	 * The time the scheduled event will end, or null if the event does not have a scheduled end time
+	 * The scheduled end time, or null for an open-ended event.
 	 */
 	get scheduledEndTime(): IfPartial<IsPartial, string | null> {
 		if (!this._rawData) return undefined as never

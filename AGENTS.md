@@ -3,16 +3,18 @@
 **Primary Commands:**
 - `pnpm build` - Build all packages except website
 - `pnpm test` - Run tests using Vitest
-- `pnpm lint` - Run Biome linter with auto-fix
+- `pnpm lint` / `pnpm lint:fix` - Check or fix lint findings with Oxlint
+- `pnpm format` / `pnpm format:check` - Write or check formatting with Oxfmt
+- `pnpm review` - Run Slopbasher across the checkout
 - `pnpm dev` - Start development servers (excludes Cloudflare/socket demo apps)
 
 **Package Management:**
 - Uses `pnpm` with workspace configuration
-- Requires Node.js >=20
+- Requires Node.js >=24
 - Uses Turbo for monorepo task running
 
 **Pre-commit:**
-- Lefthook runs `pnpm lint` automatically with stage_fixed
+- Lefthook fixes lint and formatting on staged files, then runs `pnpm review --staged`.
 
 ## Core Architecture
 
@@ -108,10 +110,8 @@ Listeners extend specific event listener classes:
 ## Testing and Quality
 
 - Tests use Vitest framework
-- Biome handles linting and formatting with these settings:
-  - Semicolons: "asNeeded"
-  - Trailing commas: "none"
-  - Unused variables: error
+- Oxfmt uses tabs, no trailing commas and no optional semicolons.
+- Oxlint reports unused variables as errors.
 - Pre-commit hooks ensure code quality
 - TypeScript strict mode enforced
 

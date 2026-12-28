@@ -26,7 +26,9 @@ jobs:
                     - name: Check Build
                       run: pnpm run ci
                     - name: Check Formatting
-                      run: biome ci .
+                      run: pnpm run format:check
+                    - name: Check Lint
+                      run: pnpm run lint
                     - name: Run Tests
                       run: pnpm run test
 
@@ -37,11 +39,28 @@ jobs:
             - name: Setup
               uses: ./.github/actions/setup
 
-            - name: Setup Biome
-              if: ${{ matrix.task.run == 'biome ci .' }}
-              uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2
-
             - name: ${{ matrix.task.name }}
               run: ${{ matrix.task.run }}
               env:
-                WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+                WEBHOOK_URL: ${{ matrix.task.name == 'Run Tests' && secrets.WEBHOOK_URL || '' }}
+
+    review:
+        name: Slopbasher
+        permissions:
+            contents: read
+        timeout-minutes: 15
+        runs-on: ubuntu-latest
+        steps:
+            - name: Check out code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Setup
+              uses: ./.github/actions/setup
+
+            - name: Review new findings
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+              run: pnpm run review --changed "$BASE_SHA" --format github

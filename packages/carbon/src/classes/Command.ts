@@ -2,12 +2,10 @@ import {
 	type APIApplicationCommandBasicOption,
 	ApplicationCommandType
 } from "discord-api-types/v10"
+import { BaseCommand } from "../abstracts/BaseCommand.js"
 import { enforceChoicesLimit } from "../functions/enforceChoicesLimit.js"
-import {
-	type AutocompleteInteraction,
-	BaseCommand,
-	type CommandInteraction
-} from "../index.js"
+import type { AutocompleteInteraction } from "../internals/AutocompleteInteraction.js"
+import type { CommandInteraction } from "../internals/CommandInteraction.js"
 
 export type CommandOption =
 	| APIApplicationCommandBasicOption

@@ -39,12 +39,9 @@ abstract class BaseButton extends BaseMessageInteractiveComponent {
 
 export abstract class Button extends BaseButton {
 	run(
-		interaction: ButtonInteraction,
-		data: ComponentData
+		_interaction: ButtonInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 

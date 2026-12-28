@@ -18,6 +18,7 @@ export class Paginator {
 	readonly id: string
 	protected currentPage = 0
 	private timeout: NodeJS.Timeout | null = null
+	private expired = false
 	private readonly timeoutDuration: number
 
 	/**
@@ -36,7 +37,7 @@ export class Paginator {
 			 */
 			client,
 			/**
-			 * How long in milliseconds the paginator will wait before disabling the buttons
+			 * How long in milliseconds the paginator accepts navigation between pages
 			 * @default 300000 (5 minutes)
 			 */
 			timeoutDuration = 300000,
@@ -64,23 +65,9 @@ export class Paginator {
 			clearTimeout(this.timeout)
 		}
 		this.timeout = setTimeout(() => {
-			this.disableButtons()
+			this.expired = true
+			this.timeout = null
 		}, this.timeoutDuration)
-	}
-
-	private disableButtons() {
-		const page = this.getCurrentPage()
-		if (!page.components) return
-
-		const row = this.createNavigationButtons()
-		for (const component of row.components) {
-			if ("disabled" in component) {
-				component.disabled = true
-			}
-		}
-
-		const otherComponents = page.components.slice(0, -1)
-		page.components = [...otherComponents, row]
 	}
 
 	public destroy() {
@@ -97,6 +84,12 @@ export class Paginator {
 	}
 
 	public async goToPage(pageIndex: number, interaction: ButtonInteraction) {
+		if (this.expired) {
+			return interaction.reply({
+				content: "This paginator has expired.",
+				flags: MessageFlags.Ephemeral
+			})
+		}
 		if (pageIndex < 0 || pageIndex >= this.pages.length) {
 			return interaction.reply({
 				content: "Invalid page number"
@@ -111,6 +104,12 @@ export class Paginator {
 		pageIndex: number,
 		interaction: ModalInteraction
 	) {
+		if (this.expired) {
+			return interaction.reply({
+				content: "This paginator has expired.",
+				flags: MessageFlags.Ephemeral
+			})
+		}
 		if (pageIndex < 0 || pageIndex >= this.pages.length) {
 			return interaction.reply({
 				content: "Invalid page number",
@@ -151,7 +150,10 @@ export class Paginator {
 		const page = this.getCurrentPage()
 		return {
 			...page,
-			components: [...(page.components || []), this.createNavigationButtons()]
+			components: [
+				...(page.components ?? []),
+				this.createNavigationButtons(this.expired)
+			]
 		}
 	}
 

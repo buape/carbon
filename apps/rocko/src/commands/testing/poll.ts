@@ -53,6 +53,7 @@ export default class PollCommand extends Command {
 
 		if (answerTexts.length < 2 || answerTexts.length > 10) {
 			return interaction.reply({
+				allowedMentions: { parse: [] },
 				content: "Polls must have between 2 and 10 answers."
 			})
 		}
@@ -60,6 +61,7 @@ export default class PollCommand extends Command {
 		for (const text of answerTexts) {
 			if (text.length > 55) {
 				return interaction.reply({
+					allowedMentions: { parse: [] },
 					content: `Answers must be 55 characters or less. '${text}' is too long.`
 				})
 			}

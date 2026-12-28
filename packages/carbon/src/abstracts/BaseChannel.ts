@@ -85,8 +85,7 @@ export abstract class BaseChannel<
 	readonly id: ChannelId
 
 	/**
-	 * Whether the channel is a partial channel (meaning it does not have all the data).
-	 * If this is true, you should use {@link BaseChannel.fetch} to get the full data of the channel.
+	 * Whether the channel is partial. Use {@link BaseChannel.fetch} to load the full data.
 	 */
 	get partial(): IsPartial {
 		return (this._rawData === null) as never

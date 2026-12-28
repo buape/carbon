@@ -3,7 +3,6 @@ import { type ChannelType, Routes } from "discord-api-types/v10"
 import { BaseChannel } from "../abstracts/BaseChannel.js"
 import type { IfPartial, MessagePayload } from "../types/index.js"
 import { serializePayload } from "../utils/index.js"
-import { Message } from "./Message.js"
 /**
  * Represents a DM between two users.
  */
@@ -26,6 +25,7 @@ export class DmChannel<IsPartial extends boolean = false> extends BaseChannel<
 		const data = (await this.client.rest.post(Routes.channelMessages(this.id), {
 			body: serializePayload(message)
 		})) as APIMessage
+		const { Message } = await import("./Message.js")
 		return new Message(this.client, data)
 	}
 

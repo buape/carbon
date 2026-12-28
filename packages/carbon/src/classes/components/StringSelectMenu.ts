@@ -11,12 +11,9 @@ export abstract class StringSelectMenu extends AnySelectMenu {
 	readonly isV2 = false
 	abstract options: APIStringSelectComponent["options"]
 	run(
-		interaction: StringSelectMenuInteraction,
-		data: ComponentData
+		_interaction: StringSelectMenuInteraction,
+		_data: ComponentData
 	): unknown | Promise<unknown> {
-		// Random things to show the vars as used
-		typeof interaction === "string"
-		typeof data === "string"
 		return
 	}
 

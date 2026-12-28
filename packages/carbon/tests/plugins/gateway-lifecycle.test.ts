@@ -18,7 +18,7 @@ class TestGatewayPlugin extends GatewayPlugin {
 	}
 }
 
-function createPlugin() {
+const createPlugin = () => {
 	const sockets: MockWebSocket[] = []
 	const plugin = new TestGatewayPlugin(
 		{
@@ -48,7 +48,7 @@ function createPlugin() {
 	return { plugin, sockets }
 }
 
-function getSocket(sockets: MockWebSocket[]) {
+const getSocket = (sockets: MockWebSocket[]) => {
 	const socket = sockets[0]
 	if (!socket) {
 		throw new Error("Expected a gateway socket to be created")
@@ -56,7 +56,7 @@ function getSocket(sockets: MockWebSocket[]) {
 	return socket
 }
 
-function emitPayload(socket: MockWebSocket, payload: GatewayPayload) {
+const emitPayload = (socket: MockWebSocket, payload: GatewayPayload) => {
 	socket.emit("message", JSON.stringify(payload))
 }
 

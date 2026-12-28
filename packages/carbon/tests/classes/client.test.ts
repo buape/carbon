@@ -14,12 +14,13 @@ vi.mock("../../src/structures/Message.js", () => ({
 }))
 vi.mock("../../src/plugins/paginator/index.js", () => ({}))
 
-import type { BaseCommand } from "../../src/abstracts/BaseCommand.js"
 import { Client } from "../../src/classes/Client.js"
+import { BaseCommand } from "../../src/abstracts/BaseCommand.js"
 
 const defaultClientOptions = {
 	baseUrl: "https://example.com",
 	clientId: "client-1",
+	clientSecret: "unused",
 	deploySecret: "secret",
 	publicKey: "public-key",
 	token: "token"
@@ -38,32 +39,38 @@ const defaultCommandFields = {
 	default_member_permissions: null
 }
 
-function createCommand(params: {
+const createCommand = (params: {
 	name: string
 	description: string
 	guildIds?: string[]
 	body?: RESTPostAPIApplicationCommandsJSONBody
-}) {
-	return {
-		id: undefined,
-		name: params.name,
-		description: params.description,
-		type: ApplicationCommandType.ChatInput,
-		guildIds: params.guildIds,
-		serialize: () =>
-			params.body ?? {
-				name: params.name,
-				description: params.description,
-				type: ApplicationCommandType.ChatInput,
-				...defaultCommandFields
-			}
-	} as unknown as BaseCommand
-}
+}) =>
+	new (class extends BaseCommand {
+		name = params.name
+		override description = params.description
+		readonly type = ApplicationCommandType.ChatInput
+		override guildIds = params.guildIds
 
-function createGlobalLiveCommand(
+		override serializeOptions() {
+			return undefined
+		}
+
+		override serialize() {
+			return (
+				params.body ?? {
+					name: this.name,
+					description: this.description,
+					type: this.type,
+					...defaultCommandFields
+				}
+			)
+		}
+	})()
+
+const createGlobalLiveCommand = (
 	body: RESTPostAPIApplicationCommandsJSONBody,
 	id: string
-): APIApplicationCommand {
+): APIApplicationCommand => {
 	return {
 		...body,
 		id,
@@ -74,9 +81,9 @@ function createGlobalLiveCommand(
 	} as APIApplicationCommand
 }
 
-function createRestHarness(
+const createRestHarness = (
 	initialGlobalCommands: APIApplicationCommand[] = []
-) {
+) => {
 	let nextId = initialGlobalCommands.length + 1
 	let liveGlobalCommands = [...initialGlobalCommands]
 	const guildRoutePrefix = `/applications/client-1/guilds/`
@@ -175,15 +182,21 @@ function createRestHarness(
 
 	return {
 		rest,
-		getGlobalCommands: () => [...liveGlobalCommands]
+		getGlobalCommands: () => [...liveGlobalCommands],
+		getWriteCalls: () => [
+			...rest.put.mock.calls,
+			...rest.post.mock.calls,
+			...rest.patch.mock.calls,
+			...rest.delete.mock.calls
+		]
 	}
 }
 
-function createClient(
+const createClient = (
 	commands: BaseCommand[],
 	initialGlobalCommands: APIApplicationCommand[] = [],
 	options: ConstructorParameters<typeof Client>[0] = defaultClientOptions
-) {
+) => {
 	const client = new Client(options, { commands }, [])
 	const harness = createRestHarness(initialGlobalCommands)
 	client.rest = harness.rest as never
@@ -278,17 +291,17 @@ describe("Client command deployment", () => {
 			name: "ping",
 			description: "Ping"
 		})
-		const { client, rest, getGlobalCommands } = createClient([pingCommand])
+		const { client, rest, getGlobalCommands, getWriteCalls } = createClient([
+			pingCommand
+		])
 
 		await client.reconcileCommands()
 
 		expect(rest.get).toHaveBeenCalledWith(
 			Routes.applicationCommands("client-1")
 		)
-		expect(rest.put).not.toHaveBeenCalled()
 		expect(rest.post).toHaveBeenCalledTimes(1)
-		expect(rest.patch).not.toHaveBeenCalled()
-		expect(rest.delete).not.toHaveBeenCalled()
+		expect(getWriteCalls()).toHaveLength(1)
 		expect(getGlobalCommands().map((command) => command.name)).toEqual(["ping"])
 		expect(pingCommand.id).toBe("cmd-1")
 	})
@@ -298,7 +311,7 @@ describe("Client command deployment", () => {
 			name: "status",
 			description: "Status"
 		})
-		const { client, rest } = createClient(
+		const { client, getWriteCalls } = createClient(
 			[statusCommand],
 			[
 				{
@@ -321,9 +334,7 @@ describe("Client command deployment", () => {
 
 		await client.reconcileCommands()
 
-		expect(rest.patch).not.toHaveBeenCalled()
-		expect(rest.post).not.toHaveBeenCalled()
-		expect(rest.delete).not.toHaveBeenCalled()
+		expect(getWriteCalls()).toEqual([])
 	})
 
 	test("treats omitted required false option fields as unchanged during reconcile", async () => {
@@ -351,7 +362,7 @@ describe("Client command deployment", () => {
 				...defaultCommandFields
 			}
 		})
-		const { client, rest } = createClient(
+		const { client, getWriteCalls } = createClient(
 			[skillCommand],
 			[
 				createGlobalLiveCommand(
@@ -381,9 +392,7 @@ describe("Client command deployment", () => {
 
 		await client.reconcileCommands()
 
-		expect(rest.patch).not.toHaveBeenCalled()
-		expect(rest.post).not.toHaveBeenCalled()
-		expect(rest.delete).not.toHaveBeenCalled()
+		expect(getWriteCalls()).toEqual([])
 	})
 
 	test("does not patch unchanged subcommand commands during reconcile", async () => {
@@ -405,7 +414,7 @@ describe("Client command deployment", () => {
 				...defaultCommandFields
 			}
 		})
-		const { client, rest } = createClient(
+		const { client, getWriteCalls } = createClient(
 			[adminCommand],
 			[
 				createGlobalLiveCommand(
@@ -429,9 +438,7 @@ describe("Client command deployment", () => {
 
 		await client.reconcileCommands()
 
-		expect(rest.patch).not.toHaveBeenCalled()
-		expect(rest.post).not.toHaveBeenCalled()
-		expect(rest.delete).not.toHaveBeenCalled()
+		expect(getWriteCalls()).toEqual([])
 	})
 })
 
